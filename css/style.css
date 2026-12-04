@@ -1,0 +1,222 @@
+:root {
+  --fundo: #f4f1ea;
+  --painel: #ffffff;
+  --texto: #2b2d42;
+  --texto-suave: #6c6f85;
+  --borda: #ddd8cc;
+  --destaque: #e63946;
+  --destaque-escuro: #c1121f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+header,
+main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header {
+  padding-top: 24px;
+}
+
+h1 {
+  margin: 0 0 4px;
+}
+
+header p {
+  margin: 0 0 16px;
+  color: var(--texto-suave);
+}
+
+.ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.rotulo {
+  font-weight: 600;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--painel);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--texto-suave);
+}
+
+button.principal {
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.principal:hover {
+  background: var(--destaque-escuro);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  touch-action: none; /* deixa arrastar no celular sem rolar a página */
+  cursor: crosshair;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 12px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.paineis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.estatisticas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.comparacao {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparacao th,
+.comparacao td {
+  padding: 6px 12px;
+  text-align: left;
+}
+
+.comparacao thead th {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.comparacao td {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.comparacao tbody th {
+  white-space: nowrap;
+}
+
+.bolinha {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  vertical-align: -0.05em;
+}
+
+.bolinha.bfs {
+  background: #e63946;
+}
+
+.bolinha.dfs {
+  background: #3a86ff;
+}
+
+.estatisticas div {
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.estatisticas dt {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.estatisticas dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.explicacao {
+  margin-bottom: 40px;
+}
+
+.explicacao h2 {
+  font-size: 1.15rem;
+  margin: 20px 0 8px;
+}
+
+kbd {
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--painel);
+  font-size: 0.9em;
+}
+
+/* Telas estreitas (celular): painéis empilhados e tabela mais compacta */
+@media (max-width: 640px) {
+  .paineis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparacao th,
+  .comparacao td {
+    padding: 6px 8px;
+  }
+
+  .comparacao tbody th {
+    white-space: normal;
+  }
+}

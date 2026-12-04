@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrinho BFS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>🚗 Carrinho BFS</h1>
+    <p>Leve o carrinho do ponto <strong>A</strong> até o ponto <strong>B</strong> pelo menor caminho usando Busca em Largura (BFS), e veja por que a Busca em Profundidade (DFS) não serve para isso.</p>
+  </header>
+
+  <main>
+    <div class="ferramentas">
+      <div class="grupo" role="radiogroup" aria-label="Modo">
+        <span class="rotulo">Modo:</span>
+        <label><input type="radio" name="modo" value="bfs" checked> <span class="bolinha bfs"></span> BFS</label>
+        <label><input type="radio" name="modo" value="dfs"> <span class="bolinha dfs"></span> DFS</label>
+        <label><input type="radio" name="modo" value="corrida"> 🏎️ Corrida BFS × DFS</label>
+      </div>
+
+      <div class="grupo" role="radiogroup" aria-label="Ferramenta">
+        <span class="rotulo">Ferramenta:</span>
+        <label><input type="radio" name="ferramenta" value="obstaculo" checked> 🚧 Obstáculo</label>
+        <label><input type="radio" name="ferramenta" value="a"> 🟢 Ponto A</label>
+        <label><input type="radio" name="ferramenta" value="b"> 🏁 Ponto B</label>
+      </div>
+
+      <div class="grupo">
+        <button id="btn-rodar" class="principal">▶ Achar caminho</button>
+        <button id="btn-cidade">🎲 Nova cidade</button>
+        <button id="btn-limpar">🧹 Tirar barreiras</button>
+      </div>
+
+      <div class="grupo">
+        <label><input type="checkbox" id="chk-grafo"> Mostrar grafo</label>
+        <label>Velocidade <input type="range" id="velocidade" min="1" max="10" value="5"></label>
+      </div>
+    </div>
+
+    <canvas id="tela" width="880" height="520"></canvas>
+
+    <p id="status" class="status"></p>
+
+    <div class="paineis">
+      <dl class="estatisticas">
+        <div><dt>Vértices (ruas)</dt><dd id="est-vertices">0</dd></div>
+        <div><dt>Arestas</dt><dd id="est-arestas">0</dd></div>
+      </dl>
+
+      <table class="comparacao">
+        <thead>
+          <tr><th></th><th>Vértices visitados</th><th>Tamanho do caminho</th></tr>
+        </thead>
+        <tbody>
+          <tr><th><span class="bolinha bfs"></span> BFS (largura)</th><td id="bfs-visitados">–</td><td id="bfs-caminho">–</td></tr>
+          <tr><th><span class="bolinha dfs"></span> DFS (profundidade)</th><td id="dfs-visitados">–</td><td id="dfs-caminho">–</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="explicacao">
+      <h2>Como jogar</h2>
+      <ul>
+        <li>Escolha o <strong>modo</strong>: <strong>BFS</strong> ou <strong>DFS</strong> mostram a busca explorando a cidade e depois o carrinho indo até o B. Na <strong>🏎️ Corrida</strong>, os dois carrinhos saem juntos, cada um pelo caminho que o seu algoritmo achou.</li>
+        <li>Com <strong>🚧 Obstáculo</strong>, clique ou arraste nas ruas para interditar (ou liberar) o caminho. Clicar num prédio abre um beco.</li>
+        <li>Use <strong>🟢 Ponto A</strong> e <strong>🏁 Ponto B</strong> para mudar de onde o carrinho sai e aonde ele tem que chegar.</li>
+        <li>Clique em <strong>▶ Achar caminho</strong> (ou aperte <kbd>Espaço</kbd>). O número em cada rua é a distância até o A (na BFS) ou a profundidade na árvore da busca (na DFS).</li>
+      </ul>
+
+      <h2>Onde está o grafo?</h2>
+      <p>
+        Cada rua do mapa é um <strong>vértice</strong>. Duas ruas vizinhas (em cima, embaixo, esquerda ou direita) formam uma
+        <strong>aresta</strong>. Prédios e barreiras não entram no grafo. Marque <em>Mostrar grafo</em> para ver os vértices e as arestas por cima do mapa.
+      </p>
+      <p>
+        A BFS sai do ponto A e visita primeiro todas as ruas a 1 passo, depois todas a 2 passos, e assim por diante.
+        Como as arestas não têm peso, a primeira vez que ela chega no ponto B é, com certeza, pelo menor caminho.
+      </p>
+
+      <h2>E a DFS?</h2>
+      <p>
+        A DFS pega uma rua e vai embora por ela até cair num beco sem saída; só então volta (backtracking) e tenta outra.
+        Ela também chega no B, mas pelo caminho que encontrou primeiro, que quase nunca é o menor.
+        Repare na diferença ao explorar: a BFS cresce como uma mancha em volta do A, enquanto a DFS sai serpenteando pela cidade.
+        As duas custam O(V + E): o que muda é só a ordem em que os vértices são visitados.
+      </p>
+    </section>
+  </main>
+
+  <script src="js/grafo.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/jogo.js"></script>
+</body>
+</html>
