@@ -6,6 +6,10 @@
 </p>
 
 <p align="center">
+  <img src="assets/demonstracao-execucao.gif" alt="Demonstração da execução" title="Demonstração da execução" width="100%">
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Tema-Grafos-4e6541?style=flat-square" alt="Tema: Grafos">
   <img src="https://img.shields.io/badge/Busca-BFS%20%C3%97%20DFS-e63946?style=flat-square" alt="Busca: BFS × DFS">
   <img src="https://img.shields.io/badge/Complexidade-O(V%20%2B%20E)-6f42c1?style=flat-square" alt="Complexidade O(V + E)">
