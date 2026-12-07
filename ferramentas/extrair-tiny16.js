@@ -25,6 +25,7 @@ const TAM = 16;
 // Índice do tile na folha (10 colunas) -> nome usado no jogo
 const TILES = {
   0: 'grama0', 1: 'grama1', 2: 'grama2', 3: 'grama3',
+  4: 'terraClara0', 5: 'terraClara1', 14: 'terraEscura0', 15: 'terraEscura1',
   7: 'arbusto', 8: 'floresVermelhas', 9: 'floresAzuis',
   17: 'cercaCimaEsq', 19: 'cercaCimaDir', 37: 'cercaBaixoEsq', 39: 'cercaBaixoDir',
   84: 'arvoreCimaEsq', 85: 'arvoreCimaDir', 94: 'arvoreBaixoEsq', 95: 'arvoreBaixoDir',
