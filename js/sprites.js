@@ -76,12 +76,6 @@ const VARIEDADES_ARVORE = {
   pinheiro: { tipo: 'pine', estacao: 'summer' },
   pinheiroPrimavera: { tipo: 'pine', estacao: 'spring' },
   pinheiroOutono: { tipo: 'pine', estacao: 'autumn' },
-  folhosaM2: { pacote: 'michaels', tipo: 'tree2', estacao: 'summer' },
-  folhosaPrimaveraM2: { pacote: 'michaels', tipo: 'tree2', estacao: 'spring' },
-  folhosaOutonoM2: { pacote: 'michaels', tipo: 'tree2', estacao: 'autumn' },
-  pinheiroM: { pacote: 'michaels', tipo: 'pine', estacao: 'summer' },
-  pinheiroPrimaveraM: { pacote: 'michaels', tipo: 'pine', estacao: 'spring' },
-  pinheiroOutonoM: { pacote: 'michaels', tipo: 'pine', estacao: 'autumn' },
 };
 
 const FORMAS_ENFEITE = {
@@ -289,14 +283,10 @@ const Sprites = (() => {
     return canvas(`kenney:${nome}`, TILES_KENNEY[nome], paleta);
   }
 
-  /** Copas adultas na resolução final, com luz e detalhe consistentes entre pacotes. */
+  /** Um único acabamento: copas adultas Seedgrown na resolução final de cada porte. */
   function arvore(variedade, semente = 0, porte = 32) {
     const especie = VARIEDADES_ARVORE[variedade] || VARIEDADES_ARVORE.carvalho;
     const tamanho = porte > 48 ? 64 : porte > 32 ? 48 : 32;
-    if (especie.pacote === 'michaels') {
-      const base = MichaelsTrees.sprite(especie);
-      return DetalhesArvores.refinar(base, { ...especie, semente, tamanho });
-    }
     return Seedgrown.sprite({
       ...especie,
       estagio: 2,
@@ -426,7 +416,7 @@ const Sprites = (() => {
 
   /** Cores de copa e de folha de palmeira: contam como área verde. */
   function coresVegetacao() {
-    return [...Seedgrown.coresVegetacao(), ...MichaelsTrees.coresVegetacao()];
+    return Seedgrown.coresVegetacao();
   }
 
   /* ---------------- Arte original ---------------- */

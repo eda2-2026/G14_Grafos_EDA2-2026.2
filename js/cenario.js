@@ -882,7 +882,7 @@ function distribuirArvores(W, H, rnd, { bosque = false, obstaculos = [] } = {}) 
 
 /** Um bosque compartilha espécies predominantes, com algumas árvores de contraste. */
 function plantarArvores(g, x, y, arvores, predominante) {
-  const verdes = ['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido', 'folhosaM2', 'pinheiroM'];
+  const verdes = ['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido'];
   for (const a of arvores) {
     const lista = a.tipo < 0.7 ? [predominante, ...verdes] : Sprites.DE_CALCADA;
     const variedade = escolherArvore(sorteio(a.semente, 1), lista);
@@ -898,7 +898,7 @@ function parque(g, x, y, W, H, rnd) {
   };
   gramado(ret, W, H, rnd);
   const tipo = rnd();
-  const predominante = escolher(['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido', 'folhosaM2', 'pinheiroM'], rnd());
+  const predominante = escolher(['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido'], rnd());
   if (tipo < 0.25 && W >= 32) {
     plantarArvores(g, x, y, distribuirArvores(W, H, rnd, { bosque: true }), predominante);
     return;
