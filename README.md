@@ -52,25 +52,25 @@ A aplicação roda no navegador e mostra a busca explorando a cidade e o carrinh
 
 ## Demonstração
 
-> TODO: gravar o GIF e salvar em `assets/demonstracao.gif`.
-
-<!--
 <p align="center">
   <img src="assets/demonstracao.gif" alt="Carrinhos da BFS e da DFS correndo do ponto A ao ponto B" width="960">
 </p>
--->
+
+<p align="center">
+  <sub>Modo <b>Corrida</b>: as duas buscas exploram a mesma cidade e depois os carrinhos saem juntos. A BFS chega em 64 passos; a DFS, em 122.</sub>
+</p>
 
 ---
 
 ## Como a cidade vira um grafo
 
-A cidade é uma grade de ruas, prédios e cones de obra. Por trás dela existe um **grafo não direcionado e não ponderado**, representado por **lista de adjacência**:
+A cidade é uma grade de ruas, prédios e barreiras (cones de obra). Por trás dela existe um **grafo não direcionado e não ponderado**, representado por **lista de adjacência**:
 
 | Elemento da cidade | No grafo |
 | :--- | :--- |
 | **Rua** | Vértice |
 | **Duas ruas vizinhas** | Aresta |
-| **Prédios e cones** | Ficam fora do grafo |
+| **Prédios e barreiras** | Ficam fora do grafo |
 
 Fluxo simplificado:
 
@@ -133,11 +133,11 @@ No modo **Corrida**, os dois carrinhos saem juntos, o vermelho da BFS e o azul d
 
 1. Escolha o modo: **BFS**, **DFS** ou **Corrida**.
 2. Clique em **Achar caminho** (ou aperte `Espaço`) e acompanhe a busca explorando a cidade e o carrinho indo até o B.
-3. Com **Obstáculo**, clique ou arraste nas ruas para colocar ou tirar cones. Com **Ponto A** e **Ponto B**, mude a saída e a chegada.
-4. Use **Nova cidade** para gerar outro mapa, **Mostrar grafo** para ver os vértices e as arestas, e **Velocidade** para acelerar a animação.
+3. Com **Barreira**, clique ou arraste nas ruas para colocar ou tirar barreiras (clique de novo no botão para desligar a ferramenta). Com **Ponto A** e **Ponto B**, mude a saída e a chegada.
+4. Use **Nova cidade** para gerar outro mapa, **Reiniciar** para voltar ao início na mesma cidade, **Tirar barreiras** para limpar o mapa, **Grafo** para ver os vértices e as arestas, e **Velocidade** para acelerar a animação.
 5. Aproxime o mapa com a roda do mouse ou os botões **+ / −**. Para arrastar, selecione **Mover mapa** ou segure o botão direito/do meio. No celular, arraste com um dedo e use dois dedos para dar zoom. **Enquadrar** volta à visão completa.
 
-Embaixo do mapa, uma tabela compara quantos vértices cada busca visitou e o tamanho do caminho que cada uma achou.
+Acima do mapa, uma barra de contadores mostra o número de vértices e arestas do grafo e compara quantos vértices cada busca visitou e o tamanho do caminho que cada uma achou.
 
 ---
 
@@ -171,7 +171,7 @@ G14_Grafos_EDA2-2026.2/
 | `js/grafo.js` | Grafo (lista de adjacência), BFS e DFS |
 | `js/mapa.js` | Grade da cidade e conversão em grafo |
 | `js/jogo.js` | Canvas, animação dos carrinhos, corrida e controles |
-| `js/cenario.js` | Desenho da cidade: ruas, calçadas, terrenos e cones |
+| `js/cenario.js` | Desenho da cidade: ruas, calçadas, terrenos e barreiras |
 | `js/sprites.js` | Sprites de 32 x 32: carrinhos, barreiras, placas e árvores |
 | `js/visao-mapa.js` | Zoom e arraste do mapa |
 | `ferramentas/` | Scripts que geram os sprites e os dados em `.js` |
@@ -225,8 +225,8 @@ node --test testes/*.test.js
 - O grafo é **não direcionado e não ponderado**: todas as ruas custam o mesmo.
 - A BFS garante o menor caminho em número de arestas; a DFS não.
 - A DFS é recursiva, o que não é problema nos mapas do jogo (poucas centenas de vértices), mas num grafo muito grande o ideal seria usar uma pilha explícita.
-- Prédios e cones não entram no grafo, então o carrinho não passa por eles.
-- Se os cones bloquearem todos os caminhos entre A e B, as buscas não encontram caminho.
+- Prédios e barreiras não entram no grafo, então o carrinho não passa por eles.
+- Se as barreiras bloquearem todos os caminhos entre A e B, as buscas não encontram caminho.
 
 ---
 
