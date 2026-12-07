@@ -725,7 +725,7 @@ function celulaDoEvento(e) {
 }
 
 function aplicarFerramenta(cel, inicioDoClique) {
-  if (jogo.ferramenta === 'mover') return;
+  if (jogo.ferramenta === 'mover' || jogo.ferramenta === 'nenhuma') return;
   const { mapa } = jogo;
   const { l, c, id } = cel;
 
@@ -745,7 +745,7 @@ function aplicarFerramenta(cel, inicioDoClique) {
 }
 
 tela.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || jogo.ferramenta === 'mover') return;
+  if (e.button !== 0 || jogo.ferramenta === 'mover' || jogo.ferramenta === 'nenhuma') return;
   const cel = celulaDoEvento(e);
   if (!cel) return;
   arrastando = true;
@@ -777,6 +777,18 @@ document.querySelectorAll('input[name="ferramenta"]').forEach((radio) => {
   radio.addEventListener('change', () => {
     jogo.ferramenta = radio.value;
     visaoMapa.ativarMovimento(radio.value === 'mover');
+  });
+  // Clicar de novo na Barreira (já ativa) a desativa: o clique no mapa deixa de pôr barreiras.
+  // O input cobre o botão inteiro, então o pointerdown dele diz se já estava ativa.
+  radio.addEventListener('pointerdown', () => { radio.dataset.estava = radio.checked ? '1' : ''; });
+  radio.addEventListener('click', () => {
+    const estava = radio.dataset.estava === '1';
+    radio.dataset.estava = '';
+    if (radio.value === 'obstaculo' && estava) {
+      radio.checked = false;
+      jogo.ferramenta = 'nenhuma';
+      visaoMapa.ativarMovimento(false);
+    }
   });
 });
 
@@ -810,7 +822,7 @@ document.addEventListener('keydown', (e) => {
 Sprites.pintarIcones();
 
 // O navegador pode lembrar quais opções estavam marcadas ao recarregar a página
-jogo.ferramenta = document.querySelector('input[name="ferramenta"]:checked').value;
+jogo.ferramenta = (document.querySelector('input[name="ferramenta"]:checked') || { value: 'nenhuma' }).value;
 visaoMapa.ativarMovimento(jogo.ferramenta === 'mover');
 jogo.modo = document.querySelector('input[name="modo"]:checked').value;
 // A primeira cidade espera a fonte de pixel carregar: a altura da barra muda com

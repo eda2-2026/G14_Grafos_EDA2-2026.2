@@ -14,7 +14,7 @@
  *  - gato: a pessoa circula com um gato atrás; quando ela para, o gato brinca
  *    e dá botes. Outro gato passeia sozinho pelo parque, com longas pausas;
  *  - picolé: um vendedor puxa o carrinho devagar pelo parque (o rastro dele
- *    guia o carrinho) e para de tempos em tempos, com o sininho piscando.
+ *    guia o carrinho) e para de tempos em tempos.
  *    O primeiro parque sempre tem um; nos outros, metade tem.
  *
  * Posições em unidades lógicas (16 por célula do mapa); os sprites usam meia
@@ -363,10 +363,6 @@ const Brincadeiras = (() => {
         const quadro = Personagens.quadro('carrinho', k.direcao, 'andar', 0);
         itens.push({ y: k.y, f: () => {
           Personagens.desenhar(ctx, quadro, k.cores, k.x, k.y, escala);
-          if (!pessoa.andando && !k.andando) { // parado: o sininho pisca dos dois lados do guarda-sol
-            const lado = Math.floor(c.t * 4) % 2 ? 1 : -1;
-            ponto(ctx, k.x + lado * 3, k.y - 4.5, escala, '#ffe27a', 1);
-          }
         } });
       }
       if (c.cao) {
