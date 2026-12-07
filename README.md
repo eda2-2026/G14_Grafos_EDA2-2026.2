@@ -54,18 +54,6 @@ A aplicação roda no navegador e mostra a busca explorando a cidade e o carrinh
 
 ---
 
-## Demonstração
-
-<p align="center">
-  <img src="assets/demonstracao.gif" alt="Carrinhos da BFS e da DFS correndo do ponto A ao ponto B" width="960">
-</p>
-
-<p align="center">
-  <sub>Modo <b>Corrida</b>: as duas buscas exploram a mesma cidade e depois os carrinhos saem juntos. A BFS chega em 64 passos; a DFS, em 122.</sub>
-</p>
-
----
-
 ## Como a cidade vira um grafo
 
 A cidade é uma grade de ruas, prédios e barreiras (cones de obra). Por trás dela existe um **grafo não direcionado e não ponderado**, representado por **lista de adjacência**:
