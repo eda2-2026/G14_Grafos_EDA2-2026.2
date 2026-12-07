@@ -55,6 +55,7 @@ Para mostrar por que usamos a BFS, o jogo também roda a **Busca em Profundidade
 2. Clique em **▶ Achar caminho** (ou aperte `Espaço`) e acompanhe a busca explorando a cidade e o carrinho indo até o B.
 3. Com **🚧 Obstáculo**, clique ou arraste nas ruas para colocar ou tirar cones. Com **🟢 Ponto A** e **🏁 Ponto B**, mude a saída e a chegada.
 4. Use **🎲 Nova cidade** para gerar outro mapa, **Mostrar grafo** para ver os vértices e as arestas, e **Velocidade** para acelerar a animação.
+5. Aproxime o mapa com a roda do mouse ou os botões **+ / −**. Para arrastar, selecione **Mover mapa** ou segure o botão direito/do meio. No celular, arraste com um dedo e use dois dedos para dar zoom. **Enquadrar** volta à visão completa.
 
 Embaixo do mapa, uma tabela compara quantos vértices cada busca visitou e o tamanho do caminho que cada uma achou.
 
@@ -86,6 +87,10 @@ E abra [localhost:8000](http://localhost:8000) no navegador.
 ├── js/sprites.js                 # Sprites de 32 x 32: carrinhos, barreiras, placas e árvores
 ├── js/cenario.js                 # Desenho da cidade: ruas, calçadas, terrenos e cones
 ├── js/jogo.js                    # Canvas, animação dos carrinhos, corrida e controles
+├── js/fontes.js                  # Anima as fontes das praças com a folha de sprites
+├── js/fonte-dados.js             # Quadros da fonte animada (gerado)
+├── assets/fonte-animada/         # Folha de sprites da fonte (8 quadros de 36 x 44 px)
+├── ferramentas/gerar-fonte.js    # Desenha os quadros da fonte e gera os arquivos acima
 ├── assets/fontes/                # Fonte Press Start 2P
 ├── assets/tiny16/                # Folha original do Tiny16
 ├── ferramentas/extrair-tiny16.js # Converte os tiles usados do Tiny16 em texto
@@ -100,6 +105,8 @@ O plantio forma grupos e clareiras, respeita caminhos e mobiliário e rejeita co
 Cada cidade reserva uma ou duas quadras para prédios históricos: sempre uma catedral gótica, com torres, vitrais, rosácea e galeria de esculturas, e às vezes um teatro com mansarda de quatro águas, cúpula de cobre, colunas e sacada. Os monumentos incluem adro de pedra, jardins, grades e iluminação, desenhados por código em `js/historicos.js`. Reiniciar preserva os edifícios; abrir um beco dentro de uma dessas quadras a transforma em lotes comuns para respeitar a nova rua.
 
 Os carrinhos usam sprites de 32 × 32 px do **Tiny Cars**, em quatro direções: vermelho para BFS e azul para DFS. Um contorno duplo escuro e creme destaca a silhueta sobre o cenário e os caminhos. Os pixels ficam incorporados em `js/carros-tiny.js`, sem depender de rede ou de carregamento assíncrono de imagens.
+
+As fontes das praças são um sprite animado de 8 quadros (bacia de duas camadas, jato central, gotas em arco, cortinas de água e ondas), desenhado por `ferramentas/gerar-fonte.js`. O cenário só marca o centro de cada praça; `js/fontes.js` desenha o quadro atual por cima do fundo, com fase diferente em cada fonte. Para mudar a arte, edite o gerador e rode `node ferramentas/gerar-fonte.js`.
 
 ---
 

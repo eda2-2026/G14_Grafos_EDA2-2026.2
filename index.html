@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#eee5cb">
   <title>Carrinho BFS · Grafos</title>
-  <link rel="stylesheet" href="css/style.css?v=reiniciar-6">
+  <link rel="stylesheet" href="css/style.css?v=zoom-8">
 </head>
 <body>
   <main class="tela">
     <section id="jogo" class="jogo" data-fase="editando" aria-label="Cidade do Carrinho BFS">
       <header class="barra-jogo">
         <div class="identidade-jogo">
-          <canvas id="retrato" width="32" height="32" aria-hidden="true"></canvas>
           <div>
             <h1>Carrinho BFS</h1>
             <span id="rotulo-modo">MODO: BFS</span>
@@ -51,6 +50,10 @@
             <label class="opcao">
               <input type="radio" name="ferramenta" value="b">
               <span class="botao"><canvas class="icone" data-icone="pontoB" aria-hidden="true"></canvas>Ponto B</span>
+            </label>
+            <label class="opcao" title="Arraste para mover o mapa">
+              <input type="radio" name="ferramenta" value="mover">
+              <span class="botao">Mover mapa</span>
             </label>
           </div>
         </fieldset>
@@ -100,17 +103,23 @@
       </dl>
 
       <div class="area-mapa">
-        <canvas id="tela" width="1056" height="624" aria-label="Mapa da cidade. Clique ou arraste nas ruas para usar a ferramenta escolhida."></canvas>
+        <canvas id="tela" width="1056" height="624" tabindex="0" aria-label="Mapa da cidade. Use a roda do mouse para dar zoom. Para arrastar, selecione Mover mapa ou use o botão direito. No toque, arraste com um dedo e aproxime com dois."></canvas>
       </div>
 
-      <div class="mensagem">
+      <footer class="mensagem">
         <div class="dialogo" role="status" aria-live="polite" aria-atomic="true">
           <span id="falante" class="falante">BFS</span>
           <span class="indicador" aria-hidden="true"></span>
           <p id="status" class="status"></p>
           <span class="seta-dialogo" aria-hidden="true"></span>
         </div>
-      </div>
+        <div class="controles-mapa" role="group" aria-label="Zoom do mapa">
+          <button id="zoom-menos" class="botao" type="button" aria-label="Diminuir zoom" title="Diminuir zoom (−)">−</button>
+          <output id="zoom-nivel" aria-label="Nível de zoom">100%</output>
+          <button id="zoom-mais" class="botao" type="button" aria-label="Aumentar zoom" title="Aumentar zoom (+)">+</button>
+          <button id="zoom-ajustar" class="botao" type="button" title="Mostrar o mapa inteiro (0)">Enquadrar</button>
+        </div>
+      </footer>
     </section>
   </main>
 
@@ -119,16 +128,26 @@
   <script src="js/grafo.js"></script>
   <script src="js/cidade.js?v=historicos-1"></script>
   <script src="js/mapa.js?v=historicos-1"></script>
-  <script src="js/tiles-tiny16.js"></script>
+  <script src="js/tiles-tiny16.js?v=terra-1"></script>
   <script src="js/tiles-kenney.js"></script>
   <script src="js/pixels-sprites.js?v=transparente-11"></script>
   <script src="js/seedgrown-dados.js?v=transparente-11"></script>
   <script src="js/seedgrown.js?v=transparente-11"></script>
   <script src="js/carros-tiny.js?v=tiny-cars-1"></script>
-  <script src="js/sprites.js?v=arvores-uniformes-14"></script>
+  <script src="js/sprites.js?v=sakura-1"></script>
   <script src="js/historicos.js?v=historicos-2"></script>
-  <script src="js/cenario.js?v=arvores-uniformes-14"></script>
-  <script src="js/pedestres.js?v=arte32-7"></script>
-  <script src="js/jogo.js?v=faixas-16&arvores=14"></script>
+  <script src="js/cenario.js?v=sakura-1"></script>
+  <script src="js/arvores.js?v=vento-2"></script>
+  <script src="js/mobiliario.js?v=mobiliario-1"></script>
+  <script src="js/fonte-dados.js?v=fonte-1"></script>
+  <script src="js/fontes.js?v=fonte-1"></script>
+  <script src="js/personagens.js?v=picole-1"></script>
+  <script src="js/obras.js?v=obras-1"></script>
+  <script src="js/brincadeiras.js?v=picole-1"></script>
+  <script src="js/pedestres.js?v=direcoes-9"></script>
+  <script src="js/ciclistas.js?v=pedalada-1"></script>
+  <script src="js/visao-mapa.js?v=zoom-1"></script>
+  <script src="js/transito.js?v=transito-2"></script>
+  <script src="js/jogo.js?v=ciclistas-5"></script>
 </body>
 </html>

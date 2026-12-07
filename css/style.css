@@ -99,15 +99,6 @@ body {
   margin-right: auto;
 }
 
-#retrato {
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  image-rendering: pixelated;
-  background: #dfd3ad;
-  border: 2px solid #b6ad83;
-}
-
 h1 {
   margin: 0 0 0.25rem;
   font-family: Pixel, monospace;
@@ -376,6 +367,7 @@ input[type='range']:focus-visible {
 
 /* O mapa ocupa todo o espaço que sobra; o canvas é ampliado para caber (jogo.js) */
 .area-mapa {
+  position: relative;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -387,22 +379,47 @@ input[type='range']:focus-visible {
 
 /* Sem borda nem padding no canvas: o clique é convertido em célula pelo tamanho dele na tela */
 #tela {
+  flex-shrink: 0;
   display: block;
   image-rendering: pixelated;
   touch-action: none; /* deixa arrastar no celular sem rolar a página */
   cursor: crosshair;
 }
 
+#tela.mover-mapa { cursor: grab; }
+#tela.arrastando-mapa { cursor: grabbing; }
+#tela:focus-visible { outline: 2px solid var(--creme-escuro); outline-offset: -2px; }
+
+.controles-mapa {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--creme);
+  border: 2px solid var(--tinta);
+  box-shadow: 2px 2px 0 rgba(36, 34, 50, 0.25);
+}
+.controles-mapa .botao { min-height: 2rem; padding: 0.35rem 0.5rem; }
+.controles-mapa output { min-width: 4.5ch; text-align: center; font-size: 0.75rem; }
+.controles-mapa button:disabled { opacity: 0.45; cursor: default; }
+
 /* ---------------- Caixa de mensagem ---------------- */
 
 .mensagem {
   flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
   padding: 0.75rem;
   border-top: 0.2rem solid var(--tinta);
 }
 
 .dialogo {
   position: relative;
+  flex: 1 1 20rem;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.75rem;

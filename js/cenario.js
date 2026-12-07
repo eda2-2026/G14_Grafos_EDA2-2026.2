@@ -61,6 +61,22 @@ const VERDE = {
 // As árvores são desenhadas depois dos lotes, quando todas as fachadas já são conhecidas.
 let plantioCenario = null;
 
+/**
+ * Grades de passagem dos parques e praças (ver zonasLivres), em unidades
+ * lógicas, sem copas por cima. js/brincadeiras.js põe ali pessoas com cães e gatos.
+ */
+let ZONAS_LAZER = [];
+/**
+ * Centro da bacia de cada fonte ({ x, y } em unidades lógicas) do último cenário
+ * desenhado. A fonte não entra no fundo: js/fontes.js a anima por cima.
+ */
+let FONTES_PRACA = [];
+// Árvores aprovadas pelo plantio, na ordem de profundidade, para a camada animada.
+let ARVORES_CENARIO = [];
+// Portas e pontos de acesso na calçada, sempre do último cenário desenhado.
+let ENTRADAS_PREDIOS = [];
+const LAZER_CEL = 2; // lado da célula da grade de passagem dos parques
+
 /** Número pseudoaleatório estável entre 0 e 1 para (semente, a, b). */
 function sorteio(semente, a, b = 0) {
   let h = Math.imul(semente ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(a + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(b + 0x27d4eb2f, 0x165667b1);
@@ -85,7 +101,7 @@ function escolher(lista, r) {
  * do mapa, mais lotes viram parque e o mapa é desenhado de novo (no máximo 6 vezes).
  * Devolve a fração verde alcançada.
  */
-function desenharCenario(g, mapa, semente, origem, destino) {
+function desenharCenario(g, mapa, semente, origem, destino, { animarArvores = false } = {}) {
   const lotes = Cidade.lotes(mapa, semente);
   const largura = mapa.colunas * 16;
   const altura = mapa.linhas * 16;
@@ -104,6 +120,8 @@ function desenharCenario(g, mapa, semente, origem, destino) {
       const verde = contarVerde(g, largura * resolucao, altura * resolucao) / (resolucao * resolucao);
       if (verde >= alvo || verdes.size === lotes.filter((lote) => !lote.historico).length || tentativa === 5) {
         fracaoVerde = verde / (largura * altura);
+        // Mede a vegetação com as copas presentes antes de separar a camada animada.
+        if (animarArvores) desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis, true);
         break;
       }
       celulas += (alvo - verde) / 256 * 1.25 + 1;
@@ -176,10 +194,12 @@ function contarVerde(g, largura, altura) {
   return verde;
 }
 
-function desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis) {
+function desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis, animarArvores = false) {
   const T = 16;
-  plantioCenario = { predios: [], arvores: [], largura: mapa.colunas * T, altura: mapa.linhas * T };
+  plantioCenario = { predios: [], portas: [], arvores: [], lazer: [], largura: mapa.colunas * T, altura: mapa.linhas * T };
   sakuras = 0;
+  FONTES_PRACA = [];
+  ARVORES_CENARIO = [];
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, mapa.colunas * T, mapa.linhas * T);
 
@@ -195,6 +215,14 @@ function desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis) {
 
   // 2) Lotes: cada retângulo de células ocupadas vira um prédio, parque, praça ou estacionamento
   const alturas = lotes.map((lote, i) => desenharLote(g, lote, verdes.has(i), minis.has(i)));
+  // Só registra portas cuja frente chega diretamente a uma calçada. Lotes
+  // verdes, estacionamentos e fachadas bloqueadas por outro lote ficam de fora.
+  ENTRADAS_PREDIOS = plantioCenario.portas.flatMap((porta) => {
+    const l = Math.floor(porta.frente / T);
+    const c = Math.floor(porta.x / T);
+    if (!via(l, c) || !mapa.dentro(l - 1, c) || via(l - 1, c)) return [];
+    return [{ ...porta, id: `${porta.x}:${porta.y}`, l, c, lado: 'cima', pos: porta.x - c * T, calcadaY: l * T + 1 }];
+  });
 
   // 3) Sombra dos prédios na calçada da direita (a luz vem do alto, à esquerda)
   lotes.forEach((lote, i) => {
@@ -210,14 +238,33 @@ function desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis) {
     }
   });
 
+  // Árvore da calçada de cada célula de rua (lado esquerdo ou direito), sorteada por semente.
+  const arvoreDaCalcada = (l, c) => {
+    if (!via(l, c) || cruzamento(l, c)) return { esquerda: false, direita: false };
+    const r = sorteio(semente, mapa.id(l, c), 40);
+    return {
+      esquerda: mapa.dentro(l, c - 1) && !via(l, c - 1) && r < 0.4,
+      direita: mapa.dentro(l, c + 1) && !via(l, c + 1) && r > 0.72,
+    };
+  };
+
+  // 3b) Mobiliário urbano das calçadas (postes, hidrantes, lixeiras, ponto de ônibus...).
+  //     Vem antes do plantio: as árvores entram na fila e são pintadas só no fim, então
+  //     as copas cobrem os objetos e a profundidade fica certa. As portas já são
+  //     conhecidas aqui (desenharLote rodou) e os troncos vêm de arvoreDaCalcada.
+  Mobiliario.desenhar(g, mapa, semente, {
+    portas: plantioCenario.portas,
+    arvores: (l, c, lado) => {
+      const a = arvoreDaCalcada(l, c);
+      return lado === 'esq' ? a.esquerda : lado === 'dir' ? a.direita : false;
+    },
+  });
+
   // 4) Árvores na divisa entre a calçada e o lote: a copa vai até o meio-fio
   //    (coluna 3 ou 12 da célula da rua) e não passa para o asfalto
   for (let l = 0; l < mapa.linhas; l++) {
     for (let c = 0; c < mapa.colunas; c++) {
-      if (!via(l, c) || cruzamento(l, c)) continue;
-      const r = sorteio(semente, mapa.id(l, c), 40);
-      const esquerda = mapa.dentro(l, c - 1) && !via(l, c - 1) && r < 0.4;
-      const direita = mapa.dentro(l, c + 1) && !via(l, c + 1) && r > 0.72;
+      const { esquerda, direita } = arvoreDaCalcada(l, c);
       if (!esquerda && !direita) continue;
       const variedade = escolherArvore(sorteio(semente, mapa.id(l, c), 41), Sprites.DE_CALCADA);
       const sementeArvore = Math.floor(sorteio(semente, mapa.id(l, c), 42) * 0x100000000);
@@ -238,8 +285,12 @@ function desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis) {
     if (a.x < 0 || a.y < 0 || a.x + a.porte > plantio.largura || a.y + a.porte > plantio.altura) continue;
     const invadePredio = plantio.predios.some((p) => a.x < p.x + p.w + 0.5 && a.x + a.porte > p.x - 0.5
       && a.y < p.y + p.h + 0.5 && a.y + a.porte > p.y - 0.5);
-    if (!invadePredio) arvore(g, a.x, a.y, a.variedade, a.semente, a.porte);
+    if (!invadePredio) {
+      ARVORES_CENARIO.push(a);
+      if (!animarArvores) arvore(g, a.x, a.y, a.variedade, a.semente, a.porte);
+    }
   }
+  ZONAS_LAZER = zonasLivres(plantio);
 
   // 5) Barreiras por cima da decoração, atravessando a direção da rua.
   for (let l = 0; l < mapa.linhas; l++) {
@@ -247,7 +298,14 @@ function desenharTudo(g, mapa, semente, origem, destino, lotes, verdes, minis) {
       if (mapa.tipo(l, c) !== BARREIRA) continue;
       const horizontal = via(l, c - 1) || via(l, c + 1);
       const vertical = via(l - 1, c) || via(l + 1, c);
-      g.drawImage(Sprites.barreira(horizontal && !vertical), c * T, l * T, T, T);
+      const ruaH = horizontal && !vertical;
+      const variante = variacaoObra(l, c, semente);
+      obra(g, c * T, l * T, ruaH, variante, l * 977 + c + semente);
+      // Cavalete a 75% da célula, centrado e apoiado no chão da rua.
+      const lado = Math.round(T * 0.75);
+      g.drawImage(Sprites.barreira(ruaH), c * T + Math.round((T - lado) / 2), l * T + (T - lado) - Math.round(T * 0.08), lado, lado);
+      // Monte de terra ao lado das obras de escavação (as de asfalto não têm).
+      if ((variante === 'buraco' || variante === 'trincheira') && (l * 31 + c * 17) % 3 === 0) obra(g, c * T, l * T, ruaH, 'monte');
     }
   }
 
@@ -443,7 +501,10 @@ function desenharLote(g, lote, verde, mini = false) {
   const W = lote.colunas * 16;
   const H = lote.linhas * 16;
   if (lote.historico) {
-    if (plantioCenario) plantioCenario.predios.push({ x, y, w: W, h: H });
+    if (plantioCenario) {
+      plantioCenario.predios.push({ x, y, w: W, h: H });
+      plantioCenario.portas.push({ x: x + W / 2, y: y + H - (lote.historico === 'catedral' ? 18 : 19), frente: y + H });
+    }
     return Historicos.desenhar(g, x, y, W, H, lote.historico, lote.semente);
   }
   const rnd = Cidade.aleatorio(lote.semente);
@@ -499,15 +560,21 @@ function predio(g, x, y, W, H, estilo, rnd) {
   ret(0, th, 1, fh, E.fachadaClara);
   ret(W - 1, th, 1, fh, E.borda);
   janelas(ret, W, th + 2, fh - 4, estilo, E, rnd);
-  terreo(ret, W, H, estilo, E, rnd);
+  const porta = terreo(ret, W, H, estilo, E, rnd);
+  if (plantioCenario) plantioCenario.portas.push({ x: x + porta, y: y + H - 1, frente: y + H });
   // A face lateral fica à sombra, como o lado direito dos cavaletes e dos carros.
   ret(W - 2, th + 0.5, 1.5, fh - 1.5, E.lajeSombra);
   ret(W - 0.5, th, 0.5, fh, E.borda);
   ret(0, H - 1, W, 1, E.borda);
   // Floreiras na frente de alguns prédios
   if (estilo !== 'galpao' && rnd() < 0.4) {
-    ret(1, H - 2, W - 2, 1, VERDE.escura);
-    for (let dx = 2; dx < W - 2; dx += 2) ret(dx, H - 3 + (dx % 4 === 0 ? 1 : 0), 1, 1, escolher(FLORES, rnd()));
+    for (let dx = 1; dx < W - 1; dx++) {
+      if (Math.abs(dx - porta) > 2.5) ret(dx, H - 2, 1, 1, VERDE.escura);
+    }
+    for (let dx = 2; dx < W - 2; dx += 2) {
+      const cor = escolher(FLORES, rnd());
+      if (Math.abs(dx - porta) > 2.5) ret(dx, H - 3 + (dx % 4 === 0 ? 1 : 0), 1, 1, cor);
+    }
   }
   return fh;
 }
@@ -545,7 +612,7 @@ function terreo(ret, W, H, estilo, E, rnd) {
   if (estilo === 'galpao') {
     ret(porta, H - 5, 6, 4, '#473f32');
     for (let dy = 0; dy < 4; dy += 2) ret(porta, H - 5 + dy, 6, 1, '#6f5c55');
-    return;
+    return porta + 3;
   }
   const toldo = escolher(['#9e4f4a', '#525588', '#6b7b3a', '#a28559'], rnd());
   if (H >= 32 && rnd() < 0.55) {
@@ -553,11 +620,15 @@ function terreo(ret, W, H, estilo, E, rnd) {
     ret(2, H - 5, W - 4, 1, toldo);
     ret(2, H - 4, W - 4, 3, E.vidro);
     for (let dx = 4; dx < W - 3; dx += 5) ret(dx, H - 4, 1, 3, E.reflexo);
+    ret(porta, H - 4, 4, 3, '#304039');
+    ret(porta + 1, H - 4, 0.5, 3, E.reflexo);
+    ret(porta + 3, H - 2.5, 0.5, 0.5, '#dacbaa');
   } else {
     ret(porta, H - 4, 4, 3, E.vidro);
     ret(porta + 1, H - 4, 1, 3, E.reflexo);
     ret(porta + 3, H - 2.5, 0.5, 0.5, '#dacbaa');
   }
+  return porta + 2;
 }
 
 /* ---------------- Equipamentos da laje ---------------- */
@@ -784,29 +855,6 @@ function banco(ret, x, y) {
   for (const dx of [0.5, 4]) ret(x + dx, y + 2, 0.5, 1, '#3f3b36');
 }
 
-/** Fonte redonda: borda de pedra, água com reflexo e o jato no meio. */
-function fonte(g, cx, cy, raio) {
-  const ret = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(cx + x, cy + y, w, h); };
-  for (let j = -raio; j <= raio + 1; j += 0.5) {
-    for (let i = -raio; i <= raio; i += 0.5) {
-      const parede = Math.hypot(i + 0.25, (j - 0.75) / 0.65);
-      if (parede <= raio) ret(i, j, 0.5, 0.5, j > 0 ? '#948d84' : '#b6ac9c');
-      const d = Math.hypot(i + 0.25, (j + 0.25) / 0.65);
-      if (d > raio) continue;
-      const cor = d > raio - 0.75 ? (j > 0 ? '#c5bba9' : '#eee3cf')
-        : d > raio - 1.5 ? '#39799c'
-          : Math.abs(d - raio * 0.5) < 0.35 ? '#9fd3e6' : '#4f93b8';
-      ret(i, j, 0.5, 0.5, cor);
-    }
-  }
-  ret(-1.5, 0, 3, 0.5, '#bfe6f5');
-  ret(-0.5, -3.5, 0.5, 3.5, '#e8f6ff');
-  ret(0, -3, 0.5, 3, '#9fd3e6');
-  ret(-1, -3.5, 2, 0.5, '#e8f6ff');
-  ret(-2, -2.5, 0.5, 0.5, '#bfe6f5');
-  ret(1.5, -2.5, 0.5, 0.5, '#bfe6f5');
-}
-
 /** Arbusto de 12 x 10 px: luz no alto à esquerda e sombra na base. */
 function arbusto(g, x, y) {
   const variante = Math.floor(sorteio(17, x, y) * 10);
@@ -851,7 +899,7 @@ function jardim(g, x, y, W, H, rnd) {
 function distribuirArvores(W, H, rnd, { bosque = false, obstaculos = [] } = {}) {
   const portes = [16, 24].filter((porte) => porte <= Math.min(W, H) - 2);
   if (!portes.length) return [];
-  const quantidade = Math.max(1, Math.floor(W * H / (bosque ? 125 : 220)));
+  const quantidade = Math.max(1, Math.floor(1.15 * W * H / (bosque ? 125 : 220))); // +15% de árvores
   const centros = Array.from({ length: 2 + Math.floor(rnd() * 3) }, () => ({ x: rnd() * W, y: rnd() * H }));
   const alcance = Math.max(12, Math.min(W, H) * 0.38);
   const candidatos = Array.from({ length: quantidade }, () => {
@@ -880,11 +928,181 @@ function distribuirArvores(W, H, rnd, { bosque = false, obstaculos = [] } = {}) 
   return arvores.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
 }
 
+/** Tipos de obra: terra aberta (buraco, trincheira) ou asfalto (remendo novo, remendo aberto). */
+const VARIACOES_OBRA = ['buraco', 'trincheira', 'asfalto', 'remendo'];
+
+/** Variação da obra da célula (l, c); js/obras.js usa a mesma para pôr máquinas e operários. */
+function variacaoObra(l, c, semente) {
+  return VARIACOES_OBRA[Math.floor(sorteio(semente, l * 977 + c, 60) * VARIACOES_OBRA.length)];
+}
+
+/**
+ * Rua interditada. O chão muda conforme a variação: buraco e trincheira de terra
+ * (tiles do Tiny16), asfalto novo remendado ou remendo aberto, metade asfalto e
+ * metade terra. `parte === 'monte'` desenha só o monte de terra de um canto.
+ */
+function obra(g, x, y, ruaHorizontal, parte, hash = 0) {
+  // Máscara em pixels inteiros (sem serrilhado do clip): elipse centrada em (cx, cy).
+  const dentro = (i, j, cx, cy, rx, ry) => ((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2 <= 1;
+  const pintarMascara = (mascara, aplicar) => {
+    g.save();
+    g.beginPath();
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) if (mascara(i, j)) g.rect(x + i, y + j, 1, 1);
+    g.clip();
+    aplicar();
+    g.restore();
+  };
+  const textura = (nome) => g.drawImage(Sprites.tile(nome), x, y);
+  const escurecer = (alfa) => {
+    g.globalAlpha = alfa;
+    g.fillStyle = '#2b2330';
+    g.fillRect(x, y, 16, 16);
+    g.globalAlpha = 1;
+  };
+  const ponto = (i, j, cor) => { g.fillStyle = cor; g.fillRect(x + i, y + j, 1, 1); };
+  // Faixa que atravessa a rua (trincheira) e retângulo de bordas arredondadas (remendos).
+  const faixa = (i, j, folga) => ruaHorizontal
+    ? i >= 4 + folga && i <= 11 - folga && j >= 2 + folga && j <= 13 - folga
+    : j >= 4 + folga && j <= 11 - folga && i >= 2 + folga && i <= 13 - folga;
+  const remendo = (i, j, folga = 0) => i >= 2 + folga && i <= 13 - folga && j >= 3 + folga && j <= 13 - folga
+    && !((i === 2 + folga || i === 13 - folga) && (j === 3 + folga || j === 13 - folga));
+  // Asfalto novo: escuro, granulado, com emenda clara no contorno e trincas.
+  const asfaltoNovo = (mascara) => {
+    pintarMascara((i, j) => mascara(i, j, 0), () => { g.fillStyle = '#6f6776'; g.fillRect(x, y, 16, 16); });
+    pintarMascara((i, j) => mascara(i, j, 1), () => { g.fillStyle = '#4a4650'; g.fillRect(x, y, 16, 16); });
+    for (let j = 0; j < 16; j++) {
+      for (let i = 0; i < 16; i++) {
+        if (!mascara(i, j, 1)) continue;
+        const h = (i * 7 + j * 13 + hash) % 11;
+        if (h === 0) ponto(i, j, '#5b5762');
+        else if (h === 1) ponto(i, j, '#3d3a42');
+      }
+    }
+  };
+
+  if (parte === 'monte') {
+    // Monte de terra num canto da rua, ao lado da obra.
+    const tx = ruaHorizontal ? 9 : 0;
+    const ty = ruaHorizontal ? 0 : 10;
+    const monte = (i, j) => dentro(i - tx, j - ty, 3.5, 3.4, 3.6, 2.5);
+    pintarMascara(monte, () => textura('terraClara1'));
+    for (let j = 0; j < 16; j++) {
+      for (let i = 0; i < 16; i++) {
+        if (!monte(i, j)) continue;
+        if (!monte(i, j + 1)) ponto(i, j, '#8d6268');
+        else if (!monte(i, j - 1) || !monte(i - 1, j)) ponto(i, j, '#e0c38f');
+      }
+    }
+    return;
+  }
+
+  if (parte === 'trincheira') {
+    pintarMascara((i, j) => faixa(i, j, 0), () => textura('terraClara0'));
+    pintarMascara((i, j) => faixa(i, j, 1), () => textura('terraEscura0'));
+    pintarMascara((i, j) => faixa(i, j, 2), () => { textura('terraEscura1'); escurecer(0.55); });
+    return;
+  }
+
+  if (parte === 'asfalto') {
+    asfaltoNovo(remendo);
+    // Trincas de contração e uma poça de piche brilhante.
+    for (const [i, j] of [[4, 5], [5, 6], [6, 6], [7, 7], [8, 8], [9, 8], [10, 9], [11, 10], [6, 10], [7, 11], [8, 11]]) {
+      if (remendo(i, j, 1)) ponto(i, j, '#2b2330');
+    }
+    for (const [i, j] of [[4, 4], [5, 4], [9, 5], [10, 5], [10, 11]]) if (remendo(i, j, 1)) ponto(i, j, '#6f6776');
+    return;
+  }
+
+  if (parte === 'remendo') {
+    // Metade do remendo já foi quebrada e escavada; o resto ainda é asfalto.
+    asfaltoNovo(remendo);
+    const aberto = (i, j) => remendo(i, j, 1) && i + j + (hash % 3) >= 14 + ((i * 5 + j * 3) % 2);
+    pintarMascara(aberto, () => { textura('terraEscura0'); });
+    pintarMascara((i, j) => aberto(i, j) && aberto(i + 1, j) && aberto(i, j + 1) && aberto(i - 1, j) && aberto(i, j - 1), () => { textura('terraEscura1'); escurecer(0.5); });
+    for (let j = 0; j < 16; j++) {
+      for (let i = 0; i < 16; i++) {
+        if (!remendo(i, j, 1) || aberto(i, j)) continue;
+        if (aberto(i + 1, j) || aberto(i, j + 1)) ponto(i, j, '#2b2330'); // borda quebrada
+      }
+    }
+    return;
+  }
+
+  // 'buraco': terra revirada em volta, borda de terra escura e o buraco afundando no centro.
+  pintarMascara((i, j) => dentro(i, j, 8, 8.6, 7, 6.2), () => textura('terraClara0'));
+  pintarMascara((i, j) => dentro(i, j, 8, 8.8, 5.8, 5), () => textura('terraEscura0'));
+  pintarMascara((i, j) => dentro(i, j, 8, 9, 4.4, 3.6), () => { textura('terraEscura1'); escurecer(0.62); });
+  pintarMascara((i, j) => dentro(i, j, 8, 9.4, 2.8, 2.1), () => escurecer(0.6));
+}
+
+/**
+ * Para cada parque/praça registrado, monta uma grade de passagem com células
+ * de LAZER_CEL unidades: livre = grama ou caminho sem copa de árvore, banco,
+ * canteiro ou fonte. Fica só a maior região conectada, onde pessoas e bichos
+ * circulam (js/brincadeiras.js calcula as rotas com BFS nessa grade).
+ */
+function zonasLivres(plantio) {
+  const zonas = [];
+  const sobrepoe = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  // Copas: os pés não podem ficar embaixo da folhagem (a árvore está no fundo).
+  const copas = plantio.arvores.map((a) => ({ x: a.x - 1, y: a.y - 1, w: a.porte + 2, h: a.porte + 1 }));
+  const C = LAZER_CEL;
+  for (const area of plantio.lazer) {
+    const colunas = Math.floor((area.w - 4) / C);
+    const linhas = Math.floor((area.h - 6) / C);
+    if (colunas < 3 || linhas < 3) continue;
+    const ox = area.x + 2;
+    const oy = area.y + 5; // a cabeça (5 unidades acima dos pés) fica dentro do lote
+    const ocupados = area.ocupados.map((o) => ({ x: o.x + area.x - 1, y: o.y + area.y - 1, w: o.w + 2, h: o.h + 2 }));
+    const livre = new Uint8Array(colunas * linhas);
+    for (let l = 0; l < linhas; l++) {
+      for (let c = 0; c < colunas; c++) {
+        const r = { x: ox + c * C, y: oy + l * C, w: C, h: C };
+        if (!copas.some((o) => sobrepoe(r, o)) && !ocupados.some((o) => sobrepoe(r, o))) livre[l * colunas + c] = 1;
+      }
+    }
+    // Maior componente conectado (vizinhança 4), para toda rota existir.
+    const comp = new Int32Array(colunas * linhas).fill(-1);
+    let melhor = -1;
+    let tamMelhor = 0;
+    for (let i = 0; i < livre.length; i++) {
+      if (!livre[i] || comp[i] >= 0) continue;
+      const fila = [i];
+      comp[i] = i;
+      for (let k = 0; k < fila.length; k++) {
+        const v = fila[k];
+        const l = Math.floor(v / colunas);
+        const c = v % colunas;
+        for (const [dl, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const l2 = l + dl;
+          const c2 = c + dc;
+          const u = l2 * colunas + c2;
+          if (l2 < 0 || l2 >= linhas || c2 < 0 || c2 >= colunas || !livre[u] || comp[u] >= 0) continue;
+          comp[u] = i;
+          fila.push(u);
+        }
+      }
+      if (fila.length > tamMelhor) { tamMelhor = fila.length; melhor = i; }
+    }
+    if (tamMelhor < 20) continue;
+    for (let i = 0; i < livre.length; i++) livre[i] = comp[i] === melhor ? 1 : 0;
+    zonas.push({ x: ox, y: oy, cel: C, colunas, linhas, livre, celulasLivres: tamMelhor, semente: area.semente });
+  }
+  return zonas;
+}
+
+/** Guarda um parque/praça para as brincadeiras; `ocupados` em coordenadas do lote. */
+function registrarLazer(x, y, W, H, ocupados, rnd) {
+  if (plantioCenario) plantioCenario.lazer.push({ x, y, w: W, h: H, ocupados, semente: Math.floor(rnd() * 0x100000000) });
+}
+
 /** Um bosque compartilha espécies predominantes, com algumas árvores de contraste. */
 function plantarArvores(g, x, y, arvores, predominante) {
   const verdes = ['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido'];
+  // Num bosque de sakuras, elas aparecem três vezes mais que as outras espécies.
+  const principais = predominante === 'sakura' ? ['sakura', 'sakura', 'sakura'] : [predominante];
   for (const a of arvores) {
-    const lista = a.tipo < 0.7 ? [predominante, ...verdes] : Sprites.DE_CALCADA;
+    const lista = a.tipo < 0.7 ? [...principais, ...verdes] : Sprites.DE_CALCADA;
     const variedade = escolherArvore(sorteio(a.semente, 1), lista);
     arvore(g, x + a.x, y + a.y, variedade, a.semente, a.porte);
   }
@@ -898,7 +1116,7 @@ function parque(g, x, y, W, H, rnd) {
   };
   gramado(ret, W, H, rnd);
   const tipo = rnd();
-  const predominante = escolher(['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido'], rnd());
+  const predominante = escolher(['pinheiro', 'pinheiroPrimavera', 'carvalho', 'carvalhoFlorido', 'sakura'], rnd());
   if (tipo < 0.25 && W >= 32) {
     plantarArvores(g, x, y, distribuirArvores(W, H, rnd, { bosque: true }), predominante);
     return;
@@ -915,6 +1133,7 @@ function parque(g, x, y, W, H, rnd) {
     ret(1, my + 3, W - 2, 1, CAMINHO.borda);
     obstaculos.push({ x: 1, y: my, w: W - 2, h: 5 });
   }
+  const caminhos = obstaculos.length; // caminhos podem receber as brincadeiras
   // Canteiros de flores e árvores em cada quadrante
   const quadrantes = [[1, 1, mx - 1, my - 1], [mx + 4, 1, W - mx - 5, my - 1],
     [1, my + 4, mx - 1, H - my - 6], [mx + 4, my + 4, W - mx - 5, H - my - 6]];
@@ -942,6 +1161,7 @@ function parque(g, x, y, W, H, rnd) {
     obstaculos.push({ x: mx + 5, y: my + 5, w: 5, h: 3 });
   }
   plantarArvores(g, x, y, distribuirArvores(W, H, rnd, { obstaculos }), predominante);
+  registrarLazer(x, y, W, H, obstaculos.slice(caminhos), rnd);
 }
 
 /**
@@ -977,10 +1197,14 @@ function pracaComFonte(g, x, y, W, H, rnd) {
     arvore(g, x - 3, y + cy - 14, rnd());
     arvore(g, x + W - 13, y + cy - 14, rnd());
   }
-  const raio = Math.max(4, Math.min(8, piso - 4));
-  fonte(g, x + cx, y + cy, raio);
+  // A bacia do sprite animado (js/fontes.js) tem 32 px de largura: raio de 8 unidades.
+  // O jato sobe até 11 unidades acima do centro, então só há banco do lado de baixo.
+  const raio = 8;
+  FONTES_PRACA.push({ x: x + cx, y: y + cy });
   banco(ret, cx - 2, cy + raio + 2);
-  banco(ret, cx - 2, cy - raio - 4);
+  const ocupados = [{ x: cx - raio - 1, y: cy - raio - 5, w: 2 * raio + 3, h: 2 * raio + 10 }];
+  for (const [qx, qy] of [[2, 2], [W - cw - 2, 2], [2, H - 7], [W - cw - 2, H - 7]]) ocupados.push({ x: qx, y: qy, w: cw, h: 5 });
+  registrarLazer(x, y, W, H, ocupados, rnd);
 }
 
 function estacionamento(g, x, y, W, H, rnd) {
@@ -1010,19 +1234,22 @@ function estacionamento(g, x, y, W, H, rnd) {
   }
 }
 
-/** Cerejeiras (sakura) são raras: no máximo MAX_SAKURAS por mapa. */
-const MAX_SAKURAS = 6;
+/** Sakuras (cerejeiras em flor) são raras: no máximo MAX_SAKURAS por mapa. */
+const MAX_SAKURAS = 10;
 let sakuras = 0;
 
 /**
- * Escolhe uma variedade da lista por `r` (0..1). Se cair na cerejeira e o mapa
- * já tiver MAX_SAKURAS, usa a variedade seguinte da lista.
+ * Escolhe uma variedade da lista por `r` (0..1). Se cair numa sakura e o mapa
+ * já tiver MAX_SAKURAS, usa a próxima variedade da lista que não seja sakura.
  */
 function escolherArvore(r, lista = Sprites.VARIEDADES) {
   let i = Math.floor(r * lista.length) % lista.length;
-  if (lista[i] === 'carvalhoFlorido') {
-    if (sakuras >= MAX_SAKURAS) i = (i + 1) % lista.length;
-    else sakuras++;
+  if (lista[i] === 'sakura') {
+    if (sakuras < MAX_SAKURAS) sakuras++;
+    else {
+      for (let k = 1; k <= lista.length && lista[i] === 'sakura'; k++) i = (i + 1) % lista.length;
+      if (lista[i] === 'sakura') i = lista.findIndex((v) => v !== 'sakura');
+    }
   }
   return lista[i];
 }

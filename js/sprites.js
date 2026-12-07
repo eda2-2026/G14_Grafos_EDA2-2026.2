@@ -72,6 +72,7 @@ const VARIEDADES_ARVORE_LEGADAS = {
 const VARIEDADES_ARVORE = {
   carvalho: { tipo: 'oak', estacao: 'summer' },
   carvalhoFlorido: { tipo: 'oak', estacao: 'spring' },
+  sakura: { tipo: 'oak', estacao: 'spring' }, // desenhada por sakura(): folhas rosadas
   carvalhoOutono: { tipo: 'oak', estacao: 'autumn' },
   pinheiro: { tipo: 'pine', estacao: 'summer' },
   pinheiroPrimavera: { tipo: 'pine', estacao: 'spring' },
@@ -283,10 +284,58 @@ const Sprites = (() => {
     return canvas(`kenney:${nome}`, TILES_KENNEY[nome], paleta);
   }
 
+  /** Rampa de luminância (0..1) das folhas da sakura: rosa-escuro nas sombras até quase branco. */
+  const RAMPA_SAKURA = [
+    [0, [0x7a, 0x2c, 0x55]], [0.25, [0xa8, 0x4a, 0x78]], [0.5, [0xd9, 0x6f, 0x9b]],
+    [0.72, [0xf2, 0x9f, 0xbd]], [0.9, [0xfb, 0xc8, 0xd9]], [1, [0xff, 0xe8, 0xf0]],
+  ];
+  const sakuras = new Map();
+
+  function rosa(l) {
+    for (let i = 1; i < RAMPA_SAKURA.length; i++) {
+      const [b, cb] = RAMPA_SAKURA[i];
+      if (l > b) continue;
+      const [a, ca] = RAMPA_SAKURA[i - 1];
+      return ca.map((v, k) => Math.round(v + (cb[k] - v) * (l - a) / (b - a)));
+    }
+    return RAMPA_SAKURA[RAMPA_SAKURA.length - 1][1];
+  }
+
+  /**
+   * Cerejeira em flor: o carvalho de primavera do Seedgrown com as folhas verdes
+   * trocadas por rosa, mantendo o relevo da luz. Tronco, contorno, sombra e as
+   * flores que já existem na arte ficam como estão.
+   */
+  function sakura(semente, tamanho) {
+    const variante = Math.floor(Cidade.sorteio(semente, 31) * 10);
+    const chave = `${variante}:${tamanho}`;
+    if (sakuras.has(chave)) return sakuras.get(chave);
+    const base = Seedgrown.sprite({ tipo: 'oak', estacao: 'spring', estagio: 2, variante, tamanho });
+    const cv = document.createElement('canvas');
+    cv.width = base.width;
+    cv.height = base.height;
+    const g = cv.getContext('2d');
+    g.drawImage(base, 0, 0);
+    const imagem = g.getImageData(0, 0, cv.width, cv.height);
+    const d = imagem.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, verde, b] = [d[i], d[i + 1], d[i + 2]];
+      if (d[i + 3] < 255 || verde < r * 0.92 || verde <= b) continue; // só folhas verdes opacas
+      const luz = (0.299 * r + 0.587 * verde + 0.114 * b) / 255;
+      [d[i], d[i + 1], d[i + 2]] = rosa(Math.min(1, Math.max(0, (luz - 0.15) / 0.78)));
+    }
+    g.putImageData(imagem, 0, 0);
+    cv.limitesCopa = base.limitesCopa;
+    cv.seedgrown = base.seedgrown;
+    sakuras.set(chave, cv);
+    return cv;
+  }
+
   /** Um único acabamento: copas adultas Seedgrown na resolução final de cada porte. */
   function arvore(variedade, semente = 0, porte = 32) {
-    const especie = VARIEDADES_ARVORE[variedade] || VARIEDADES_ARVORE.carvalho;
     const tamanho = porte > 48 ? 64 : porte > 32 ? 48 : 32;
+    if (variedade === 'sakura') return sakura(semente, tamanho);
+    const especie = VARIEDADES_ARVORE[variedade] || VARIEDADES_ARVORE.carvalho;
     return Seedgrown.sprite({
       ...especie,
       estagio: 2,
@@ -545,6 +594,64 @@ const Sprites = (() => {
     return canvas(chave, paraTexto(g), {
       k: '#512a2d', m: '#514c4a', s: '#b5b6b2', r: '#d8473b', h: '#f29575', w: '#fff5e4', a: '#ffd25c',
       d: '#953b37', z: 'rgba(43, 34, 51, 0.35)',
+    });
+  }
+
+
+  /**
+   * Linha de chegada em 3/4, nas mesmas duas vistas do cavalete: faixa
+   * quadriculada no chão, atravessando a rua, e um pórtico com a letra B.
+   * `vertical` = rua horizontal (a faixa corta a rua de cima a baixo).
+   */
+  function linhaChegada(vertical = false) {
+    const chave = `chegada32:${vertical}`;
+    if (cache.has(chave)) return cache.get(chave);
+    const g = grade(32, 32);
+    const p = (x, y, cor) => { if (x >= 0 && x < 32 && y >= 0 && y < 32) g[y][x] = cor; };
+    const ret = (x, y, w, h, cor) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) p(i, j, typeof cor === 'function' ? cor(i, j) : cor);
+    };
+    const xadrez = (x, y) => ((x >> 1) + (y >> 1)) % 2 ? 'k' : 'w';
+    const mastro = (x, topo, chao) => {
+      ret(x, topo, 2, chao - topo, 'm');
+      ret(x + 1, topo, 1, chao - topo, 's');
+      ret(x - 1, chao, 4, 1, 'z');
+      p(x, topo - 1, 'a'); p(x + 1, topo - 1, 'a');
+    };
+    const letraB = (ox, oy) => LETRAS_5x5.B.forEach((linha, y) => [...linha].forEach((c, x) => {
+      if (c === '#') p(ox + x, oy + y, 'w');
+    }));
+    if (vertical) {
+      // Rua horizontal: faixa no chão de cima a baixo; o pórtico recua em profundidade.
+      ret(14, 0, 4, 32, xadrez);
+      mastro(9, 6, 15);   // mastro do fundo
+      mastro(21, 16, 30); // mastro da frente
+      // Faixa do pórtico inclinada entre os mastros, com espessura embaixo.
+      for (let i = 0; i <= 12; i++) {
+        const x = 9 + i, y = 2 + Math.round(i * 14 / 12);
+        for (let j = 0; j < 6; j++) p(x, y + j, j === 0 ? 'h' : j === 5 ? 'd' : ((x + j) >> 1) % 2 ? 'k' : 'w');
+        p(x, y + 6, 'd');
+      }
+      ret(13, 3, 5, 5, 'r'); letraB(13, 3); // placa do B no topo
+      for (let x = 12; x < 19; x++) { p(x, 2, 'K'); p(x, 8, 'K'); }
+      for (let y = 2; y < 9; y++) { p(12, y, 'K'); p(18, y, 'K'); }
+    } else {
+      // Rua vertical: faixa no chão de lado a lado; pórtico de frente.
+      ret(0, 22, 32, 4, xadrez);
+      mastro(2, 6, 27);
+      mastro(28, 6, 27);
+      ret(2, 3, 28, 9, 'K');
+      ret(3, 4, 26, 7, 'r');
+      for (let x = 3; x < 29; x++) p(x, 4, 'h');
+      ret(3, 9, 26, 2, xadrez);
+      ret(3, 4, 7, 5, (x, y) => xadrez(x, y + 1));
+      ret(22, 4, 7, 5, (x, y) => xadrez(x, y + 1));
+      letraB(14, 4);
+      for (let x = 3; x < 29; x++) p(x, 12, 'z');
+    }
+    return canvas(chave, paraTexto(g), {
+      K: '#433455', k: '#2b2330', w: '#f4f0dc', r: '#c8413b', h: '#ec8f75', d: '#963b3c',
+      m: '#9a9a97', s: '#c5ccb8', a: '#f3c65e', z: 'rgba(43, 34, 51, 0.35)',
     });
   }
 
@@ -831,5 +938,5 @@ const Sprites = (() => {
     pintar(0, 0, cor);
   }
 
-  return { tile, kenney, arvore, coresVegetacao, VARIEDADES: Object.keys(VARIEDADES_ARVORE), DE_CALCADA: Object.keys(VARIEDADES_ARVORE).filter((v) => !VARIEDADES_ARVORE[v].palmeira), copa, arte, carro, barreira, casa, placaA, bandeiraB, icone, pintarIcones, desenhar, numero, PAREDES };
+  return { tile, kenney, arvore, linhaChegada, coresVegetacao, VARIEDADES: Object.keys(VARIEDADES_ARVORE), DE_CALCADA: Object.keys(VARIEDADES_ARVORE).filter((v) => !VARIEDADES_ARVORE[v].palmeira), copa, arte, carro, barreira, casa, placaA, bandeiraB, icone, pintarIcones, desenhar, numero, PAREDES };
 })();

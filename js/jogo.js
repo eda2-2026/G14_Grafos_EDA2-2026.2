@@ -28,12 +28,14 @@ ctx.imageSmoothingEnabled = false;
 // para caber na área do mapa sem distorcer, centralizado. O clique continua
 // certo porque celulaDoEvento usa o tamanho do canvas na tela.
 const areaMapa = document.querySelector('.area-mapa');
+const visaoMapa = VisaoMapa.criar(tela, areaMapa);
 function ajustarTela() {
   const { width, height } = areaMapa.getBoundingClientRect();
   const escala = Math.min(width / tela.width, height / tela.height);
   if (!(escala > 0)) return;
   tela.style.width = `${Math.floor(tela.width * escala)}px`;
   tela.style.height = `${Math.floor(tela.height * escala)}px`;
+  visaoMapa.ajustar();
 }
 new ResizeObserver(ajustarTela).observe(areaMapa);
 
@@ -70,6 +72,7 @@ const fundo = document.createElement('canvas');
 fundo.width = COLUNAS * TILE;
 fundo.height = LINHAS * TILE;
 const ctxFundo = fundo.getContext('2d');
+const reduzirMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const elJogo = document.getElementById('jogo');
 const elFalante = document.getElementById('falante');
@@ -124,8 +127,13 @@ const jogo = {
   resultados: null, // { bfs: retorno da bfs(), dfs: retorno da dfs() }
   revelados: 0, // vértices da ordem de visita que já apareceram
   carros: [],
+  brincadeiras: [], // pessoas com cães e gatos nos parques (js/brincadeiras.js)
+  fontes: [], // fontes animadas das praças (js/fontes.js)
+  arvores: [], // copas animadas sobre o cenário (js/arvores.js)
   semente: 1, // sorteia a decoração da cidade (prédios, parques, árvores)
   pedestres: [], // pessoas andando nas calçadas (só enfeite, ver pedestres.js)
+  transito: null, // carros ambiente e semáforos (só enfeite, ver transito.js)
+  ciclistas: [], // pessoas pedalando pelas ruas livres (js/ciclistas.js)
 };
 
 /* ------------------------------------------------------------------ */
@@ -138,6 +146,7 @@ function algoritmosDoModo() {
 
 /** Gera cidades até sair uma em que exista caminho de A até B. */
 function novaCidade() {
+  visaoMapa.redefinir();
   const { linhas, colunas } = tamanhoParaTela();
   if (linhas !== LINHAS || colunas !== COLUNAS) redimensionar(linhas, colunas);
   const { mapa } = jogo;
@@ -150,15 +159,26 @@ function novaCidade() {
     mapa.definir(LINHAS - 1, COLUNAS - 1, RUA);
     if (bfs(mapa.paraGrafo(), jogo.origem, jogo.destino).caminho.length > 0) break;
   }
-  jogo.pedestres = Pedestres.criar(mapa);
+  jogo.pedestres = [];
+  jogo.ciclistas = [];
+  jogo.transito = null; // cidade nova: os carros ambiente recomeçam do zero
   reiniciar();
+  jogo.pedestres = Pedestres.criar(mapa, ENTRADAS_PREDIOS);
+  jogo.transito = Transito.criar(mapa);
+  jogo.ciclistas = Ciclistas.criar(mapa, jogo.grafo, jogo.semente);
 }
 
 /** Volta para a fase de edição, refazendo o grafo a partir do mapa atual. */
 function reiniciar() {
   jogo.grafo = jogo.mapa.paraGrafo();
-  desenharCenario(ctxFundo, jogo.mapa, jogo.semente, jogo.origem, jogo.destino);
-  Pedestres.ajustar(jogo.pedestres, jogo.mapa);
+  desenharCenario(ctxFundo, jogo.mapa, jogo.semente, jogo.origem, jogo.destino, { animarArvores: true });
+  jogo.arvores = Arvores.criar(ARVORES_CENARIO);
+  jogo.brincadeiras = Brincadeiras.criar(ZONAS_LAZER);
+  jogo.fontes = Fontes.criar(FONTES_PRACA);
+  jogo.obras = Obras.criar(jogo.mapa, jogo.semente);
+  Pedestres.ajustar(jogo.pedestres, jogo.mapa, ENTRADAS_PREDIOS);
+  if (jogo.transito) Transito.ajustar(jogo.transito, jogo.mapa); // edição: só reconcilia, sem recriar os carros
+  Ciclistas.ajustar(jogo.ciclistas, jogo.mapa, jogo.grafo);
   jogo.fase = 'editando';
   jogo.resultados = null;
   jogo.revelados = 0;
@@ -187,12 +207,7 @@ function rodarBusca() {
     dfs: dfs(jogo.grafo, jogo.origem, jogo.destino),
   };
   jogo.carros.forEach((carro) => posicionarCarro(carro, jogo.resultados[carro.alg].caminho));
-  if (jogo.modo === 'corrida') {
-    // BFS e DFS alcançam exatamente os mesmos vértices, então basta olhar uma delas
-    jogo.fase = jogo.resultados.bfs.caminho.length > 0 ? 'dirigindo' : 'sem-caminho';
-  } else {
-    jogo.fase = 'explorando';
-  }
+  jogo.fase = 'explorando'; // na corrida, as duas buscas exploram ao mesmo tempo
   atualizarPainel();
 }
 
@@ -212,14 +227,21 @@ function quadro(agora) {
 
 function atualizar(dt) {
   const vel = Number(elVelocidade.value);
-  Pedestres.atualizar(jogo.pedestres, jogo.mapa, dt);
+  Pedestres.atualizar(jogo.pedestres, jogo.mapa, dt, ENTRADAS_PREDIOS);
+  Transito.atualizar(jogo.transito, jogo.mapa, dt); // velocidade própria: não usa o slider
+  Brincadeiras.atualizar(jogo.brincadeiras, dt);
+  Fontes.atualizar(jogo.fontes, dt);
+  Obras.atualizar(jogo.obras, dt, !reduzirMovimento.matches);
+  Arvores.atualizar(jogo.arvores, dt);
+  Ciclistas.atualizar(jogo.ciclistas, jogo.mapa, jogo.grafo, dt);
 
   if (jogo.fase === 'explorando') {
-    const { ordemVisita, caminho } = jogo.resultados[jogo.modo];
-    jogo.revelados += vel * 12 * dt; // vértices revelados por segundo
-    if (jogo.revelados >= ordemVisita.length) {
-      jogo.revelados = ordemVisita.length;
-      jogo.fase = caminho.length > 0 ? 'dirigindo' : 'sem-caminho';
+    const algs = algoritmosDoModo();
+    const total = Math.max(...algs.map((a) => jogo.resultados[a].ordemVisita.length));
+    jogo.revelados += vel * 12 * dt; // vértices revelados por segundo (por busca)
+    if (jogo.revelados >= total) {
+      jogo.revelados = total;
+      jogo.fase = jogo.resultados[algs[0]].caminho.length > 0 ? 'dirigindo' : 'sem-caminho';
       atualizarPainel();
     }
   } else if (jogo.fase === 'dirigindo') {
@@ -253,11 +275,12 @@ function posicionarCarro(carro, caminho) {
     t = carro.progresso - i;
     a = pontoDaRota(caminho, i, DESLOCAMENTO_FAIXA * carro.faixa);
     b = pontoDaRota(caminho, i + 1, DESLOCAMENTO_FAIXA * carro.faixa);
-    // As ruas só ligam vizinhos de cima, de baixo e dos lados: cada trecho tem uma das 4 direções
-    if (b.x > a.x) carro.direcao = 'direita';
-    else if (b.x < a.x) carro.direcao = 'esquerda';
-    else if (b.y > a.y) carro.direcao = 'baixo';
-    else carro.direcao = 'cima';
+    // As faixas deslocam um pouco os pontos nas curvas: o eixo principal do
+    // movimento determina a vista do carro, inclusive nos trechos verticais.
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    if (Math.abs(dx) >= Math.abs(dy)) carro.direcao = dx >= 0 ? 'direita' : 'esquerda';
+    else carro.direcao = dy > 0 ? 'baixo' : 'cima';
   }
   const x = a.x + (b.x - a.x) * t;
   const y = a.y + (b.y - a.y) * t;
@@ -283,15 +306,25 @@ function desenhar() {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, tela.width, tela.height);
   ctx.drawImage(fundo, 0, 0, tela.width, tela.height); // ampliação sem suavização: pixels nítidos
-  if (jogo.resultados && jogo.modo !== 'corrida') desenharExploracao(jogo.resultados[jogo.modo]);
+  Arvores.desenhar(ctx, jogo.arvores, PIXEL, !reduzirMovimento.matches);
+  // Carros ambiente e semáforos ficam por baixo da exploração e da rota, que nunca são cobertas.
+  Transito.desenhar(ctx, jogo.transito, PIXEL);
+  if (jogo.resultados && jogo.fase === 'explorando') {
+    if (jogo.modo === 'corrida') desenharExploracaoCorrida();
+    else desenharExploracao(jogo.resultados[jogo.modo]);
+  }
   if (jogo.fase === 'dirigindo' || jogo.fase === 'chegou') desenharCaminhos();
+  Fontes.desenhar(ctx, jogo.fontes, PIXEL);
+  Obras.desenhar(ctx, jogo.obras, PIXEL);
+  Brincadeiras.desenhar(ctx, jogo.brincadeiras, PIXEL);
   Pedestres.desenhar(ctx, jogo.pedestres, PIXEL);
+  Ciclistas.desenhar(ctx, jogo.ciclistas, PIXEL);
   if (elMostrarGrafo.checked) desenharGrafo();
-  desenharPlaca(jogo.destino, Sprites.bandeiraB());
+  desenharChegada(jogo.destino);
   desenharPlaca(jogo.origem, Sprites.placaA());
   // Carrinhos e identificadores ficam acima da decoração e das placas.
-  [...jogo.carros].sort((a, b) => a.y - b.y).forEach(desenharCarro);
   desenharMarcadoresCarros();
+  [...jogo.carros].sort((a, b) => a.y - b.y).forEach(desenharCarro);
 }
 
 /** Canto superior esquerdo da célula, em pixels do canvas. */
@@ -338,10 +371,41 @@ function desenharExploracao(resultado) {
     ctx.fillStyle = frente ? `hsla(${matiz}, 65%, 40%, 0.7)` : `hsla(${matiz}, 55%, 28%, 0.62)`;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
+  if (!explorando) return; // caminho achado: oculta os números para destacar a rota
   for (let i = 0; i < n; i++) {
     const v = ordemVisita[i];
     const { x, y } = canto(v);
     Sprites.numero(ctx, distancia.get(v), x + TAM / 2, y + TAM / 2, PIXEL, CORES.tinta, CORES.sombraTinta, true);
+  }
+}
+
+/**
+ * Corrida: as duas buscas avançam juntas. Cada uma pinta a sua metade do
+ * asfalto (BFS na faixa de cima/esquerda, DFS na de baixo/direita) com a
+ * cor do seu algoritmo; a frente de cada busca fica mais forte.
+ */
+function desenharExploracaoCorrida() {
+  const metades = [];
+  for (const alg of ['bfs', 'dfs']) {
+    const { ordemVisita } = jogo.resultados[alg];
+    const n = Math.min(Math.floor(jogo.revelados), ordemVisita.length);
+    const cor = ALGORITMOS[alg].corCaminho;
+    for (let i = 0; i < n; i++) {
+      const r = asfalto(ordemVisita[i]);
+      const deitada = r.w >= r.h;
+      const meia = { x: r.x, y: r.y, w: deitada ? r.w : r.w / 2, h: deitada ? r.h / 2 : r.h };
+      if (alg === 'dfs') { if (deitada) meia.y += r.h / 2; else meia.x += r.w / 2; }
+      ctx.globalAlpha = i >= n - 4 && n < ordemVisita.length ? 0.85 : 0.45;
+      ctx.fillStyle = cor;
+      ctx.fillRect(Math.round(meia.x), Math.round(meia.y), Math.round(meia.w), Math.round(meia.h));
+      metades.push({ alg, v: ordemVisita[i], cx: meia.x + meia.w / 2, cy: meia.y + meia.h / 2 });
+    }
+  }
+  ctx.globalAlpha = 1;
+  // Números de cada busca na sua metade: distância (BFS) e profundidade (DFS).
+  for (const m of metades) {
+    const valor = jogo.resultados[m.alg].distancia.get(m.v);
+    Sprites.numero(ctx, valor, m.cx, m.cy, PIXEL, CORES.tinta, CORES.sombraTinta, true);
   }
 }
 
@@ -352,10 +416,13 @@ function desenharExploracao(resultado) {
  */
 function desenharCaminhos() {
   const naCorrida = jogo.modo === 'corrida';
+  ctx.save();
+  ctx.globalAlpha = 0.4; // trilha discreta para não competir com os carros
   for (const carro of jogo.carros) {
     const largura = (naCorrida ? 1 : 4) * PIXEL;
     desenharRota(jogo.resultados[carro.alg].caminho, ALGORITMOS[carro.alg], DESLOCAMENTO_FAIXA * carro.faixa, largura);
   }
+  ctx.restore();
 }
 
 /**
@@ -488,9 +555,19 @@ function desenharPlaca(id, sprite) {
   Sprites.desenhar(ctx, sprite, x, y - subir, ESCALA_ARTE);
 }
 
-/** O sprite inteiro, incluindo o contorno, cabe na largura de uma faixa. */
+/** Linha de chegada no B, girada conforme a direção da rua (como o cavalete). */
+function desenharChegada(id) {
+  const l = jogo.mapa.linhaDe(id);
+  const c = jogo.mapa.colunaDe(id);
+  const horizontal = ehVia(l, c - 1) || ehVia(l, c + 1);
+  const vertical = ehVia(l - 1, c) || ehVia(l + 1, c);
+  const { x, y } = canto(id);
+  Sprites.desenhar(ctx, Sprites.linhaChegada(horizontal && !vertical), x, y, ESCALA_ARTE);
+}
+
+/** Carro ampliado para ficar bem visível sobre a rua. */
 function posicaoVisualCarro(carro) {
-  const tamanho = 4 * PIXEL;
+  const tamanho = 6 * PIXEL;
   const escala = tamanho / Sprites.carro(carro.alg, carro.direcao, true).width;
   const x = Math.max(0, Math.min(tela.width - tamanho, Math.round(carro.x / ESCALA_ARTE) * ESCALA_ARTE - tamanho / 2));
   const y = Math.max(0, Math.min(tela.height - tamanho, Math.round(carro.y / ESCALA_ARTE) * ESCALA_ARTE - tamanho / 2));
@@ -508,26 +585,49 @@ function desenharCarro(carro) {
   ctx.restore();
 }
 
-/** Etiquetas seguem os carros; na corrida, evitam se sobrepor na mesma rua. */
+/**
+ * Etiquetas seguem os carros e nunca cobrem nenhum carro nem outra etiqueta.
+ * Tenta, em ordem: acima, abaixo, à direita, à esquerda e posições mais
+ * afastadas (como nameplates de jogos). Um fio liga a etiqueta ao carro.
+ */
 function desenharMarcadoresCarros() {
-  const etiquetas = [];
   const largura = 22 * PIXEL;
   const altura = 8 * PIXEL;
-  for (const carro of jogo.carros) {
-    const visual = posicaoVisualCarro(carro);
-    let x = visual.x + (visual.tamanho - largura) / 2;
-    let y = visual.y - altura - PIXEL;
-    if (y < PIXEL) y = visual.y + visual.tamanho + PIXEL;
-    x = Math.max(PIXEL, Math.min(tela.width - largura - PIXEL, x));
-    y = Math.max(PIXEL, Math.min(tela.height - altura - PIXEL, y));
-    for (const anterior of etiquetas) {
-      if (x < anterior.x + largura && x + largura > anterior.x
-        && y < anterior.y + altura && y + altura > anterior.y) {
-        const abaixo = anterior.y + altura + PIXEL;
-        y = abaixo + altura < tela.height ? abaixo : anterior.y - altura - PIXEL;
-      }
+  const folga = 2 * PIXEL;
+  const visuais = jogo.carros.map(posicaoVisualCarro);
+  const ocupados = visuais.map((v) => ({ x: v.x - PIXEL, y: v.y - PIXEL, w: v.tamanho + 2 * PIXEL, h: v.tamanho + 2 * PIXEL }));
+  const colide = (r) => ocupados.some((o) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y);
+  const cabe = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= tela.width && r.y + r.h <= tela.height;
+  jogo.carros.forEach((carro, i) => {
+    const v = visuais[i];
+    const cx = v.x + (v.tamanho - largura) / 2;
+    const cy = v.y + (v.tamanho - altura) / 2;
+    const candidatos = [];
+    for (let k = 0; k < 4; k++) {
+      const d = folga + k * (altura + PIXEL);
+      candidatos.push(
+        { x: cx, y: v.y - altura - d },
+        { x: cx, y: v.y + v.tamanho + d },
+        { x: v.x + v.tamanho + d, y: cy },
+        { x: v.x - largura - d, y: cy },
+      );
     }
-    etiquetas.push({ x, y });
+    let r = null;
+    for (const c of candidatos) {
+      const t = { x: Math.round(c.x), y: Math.round(c.y), w: largura, h: altura };
+      if (cabe(t) && !colide(t)) { r = t; break; }
+    }
+    if (!r) return; // sem espaço livre: prefere esconder a tag a cobrir o carro
+    ocupados.push(r);
+    const { x, y } = r;
+    ctx.save();
+    ctx.strokeStyle = ALGORITMOS[carro.alg].bordaCaminho;
+    ctx.lineWidth = PIXEL;
+    ctx.beginPath();
+    ctx.moveTo(v.x + v.tamanho / 2, v.y + v.tamanho / 2);
+    ctx.lineTo(Math.max(x, Math.min(x + largura, v.x + v.tamanho / 2)), Math.max(y, Math.min(y + altura, v.y + v.tamanho / 2)));
+    ctx.stroke();
+    ctx.restore();
     ctx.save();
     ctx.fillStyle = ALGORITMOS[carro.alg].bordaCaminho;
     ctx.fillRect(x, y, largura, altura);
@@ -540,7 +640,7 @@ function desenharMarcadoresCarros() {
     ctx.textBaseline = 'middle';
     ctx.fillText(ALGORITMOS[carro.alg].nome, x + largura / 2, y + altura / 2);
     ctx.restore();
-  }
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -579,6 +679,7 @@ function mensagem(fase, modo) {
     return 'Sem caminho! O ponto B ficou isolado. Tire algumas barreiras e tente de novo.';
   }
   if (fase === 'explorando') {
+    if (modo === 'corrida') return 'BFS (amarelo) e DFS (azul) estão explorando a cidade ao mesmo tempo...';
     return modo === 'bfs'
       ? 'A BFS está explorando a cidade em camadas, como uma mancha crescendo em volta do A...'
       : 'A DFS se enfia por um caminho até não dar mais, e só então volta (backtracking)...';
@@ -624,6 +725,7 @@ function celulaDoEvento(e) {
 }
 
 function aplicarFerramenta(cel, inicioDoClique) {
+  if (jogo.ferramenta === 'mover') return;
   const { mapa } = jogo;
   const { l, c, id } = cel;
 
@@ -643,6 +745,7 @@ function aplicarFerramenta(cel, inicioDoClique) {
 }
 
 tela.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || jogo.ferramenta === 'mover') return;
   const cel = celulaDoEvento(e);
   if (!cel) return;
   arrastando = true;
@@ -664,10 +767,16 @@ const pararArraste = () => {
 };
 tela.addEventListener('pointerup', pararArraste);
 tela.addEventListener('pointercancel', pararArraste);
+tela.addEventListener('lostpointercapture', pararArraste);
+tela.addEventListener('toque-mapa', (e) => {
+  const cel = celulaDoEvento(e.detail);
+  if (cel) aplicarFerramenta(cel, true);
+});
 
 document.querySelectorAll('input[name="ferramenta"]').forEach((radio) => {
   radio.addEventListener('change', () => {
     jogo.ferramenta = radio.value;
+    visaoMapa.ativarMovimento(radio.value === 'mover');
   });
 });
 
@@ -697,36 +806,19 @@ document.addEventListener('keydown', (e) => {
 /* Início                                                              */
 /* ------------------------------------------------------------------ */
 
-// Ícones em pixel art dos botões, do texto e do cabeçalho (mesma arte do mapa)
+// Ícones em pixel art dos botões e do texto (mesma arte do mapa)
 Sprites.pintarIcones();
 
 // O navegador pode lembrar quais opções estavam marcadas ao recarregar a página
 jogo.ferramenta = document.querySelector('input[name="ferramenta"]:checked').value;
+visaoMapa.ativarMovimento(jogo.ferramenta === 'mover');
 jogo.modo = document.querySelector('input[name="modo"]:checked').value;
 // A primeira cidade espera a fonte de pixel carregar: a altura da barra muda com
 // ela, e a largura do mapa é calculada pela área que sobra
 Promise.all([document.fonts.ready, Seedgrown.carregar()]).then(() => {
-  desenharRetrato();
   novaCidade();
   requestAnimationFrame(quadro);
 }).catch((erro) => {
   elStatus.textContent = 'Não foi possível carregar a cidade. Recarregue a página.';
   console.error(erro);
 });
-
-/** Retrato do cabeçalho: dois tiles de 32 px com o carrinho na esquina. */
-function desenharRetrato() {
-  const cv = document.getElementById('retrato');
-  cv.width = cv.height = 2 * TILE;
-  const g = cv.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  const mini = new Mapa(2, 2);
-  mini.definir(0, 0, PREDIO);
-  desenharCenario(g, mini, 7, null, null);
-  g.save();
-  g.scale(TILE / 16, TILE / 16);
-  gramado((x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(x, y, w, h); }, 16, 16, Cidade.aleatorio(7));
-  g.restore();
-  g.drawImage(Sprites.arvore('carvalhoFlorido', 7, TILE), 0, 0);
-  g.drawImage(Sprites.carro('bfs', 'direita'), 18, 30);
-}
