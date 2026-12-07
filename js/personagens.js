@@ -126,19 +126,24 @@ const Personagens = (() => {
   }
 
   /** (x, y) é o centro dos pés; a sombra permanece no chão durante saltos. */
+  /** Pessoas e cães usam esta fração do pixel da arte: ~3 unidades de altura, legível e proporcional aos carros. */
+  const REDUCAO = 0.6;
+
   function desenhar(ctx, grade, cores, x, y, escala, subir = 0) {
-    const pixel = escala / 2;
+    const pixel = escala / 2 * REDUCAO;
     const largura = grade[0].length;
-    const x0 = Math.round((x - largura / 4) * escala);
+    const x0 = x * escala - largura * pixel / 2;
     const yBase = Math.round(y * escala);
+    const y0 = yBase - grade.length * pixel - subir * escala;
     ctx.fillStyle = 'rgba(36, 34, 50, 0.3)';
-    ctx.fillRect(x0 + pixel, yBase - pixel / 2, (largura - 2) * pixel, pixel);
-    const y0 = yBase - Math.round((grade.length / 2 + subir) * escala);
+    ctx.fillRect(Math.round(x0 + pixel), Math.round(yBase - pixel / 2), Math.round((largura - 2) * pixel), Math.max(1, Math.round(pixel)));
     grade.forEach((linha, j) => {
+      const ya = Math.round(y0 + j * pixel), yb = Math.round(y0 + (j + 1) * pixel);
       for (let i = 0; i < largura; i++) {
         if (!cores[linha[i]]) continue;
         ctx.fillStyle = cores[linha[i]];
-        ctx.fillRect(x0 + i * pixel, y0 + j * pixel, pixel, pixel);
+        const xa = Math.round(x0 + i * pixel), xb = Math.round(x0 + (i + 1) * pixel);
+        ctx.fillRect(xa, ya, xb - xa, yb - ya);
       }
     });
   }
@@ -153,5 +158,5 @@ const Personagens = (() => {
     return { x: a.x + v.x * 1.3, y: a.y - 2.8 + v.y * 0.4 };
   }
 
-  return Object.freeze({ DIRECOES, direcao, orientar, vetor, quadro, desenhar, boca, mao });
+  return Object.freeze({ DIRECOES, direcao, orientar, vetor, quadro, desenhar, boca, mao, REDUCAO });
 })();

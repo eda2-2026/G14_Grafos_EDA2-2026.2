@@ -220,7 +220,7 @@ const Mobiliario = (() => {
           const id = mapa.id(cel.l, cel.c) * 4 + L.indice;
           if ((indice + fase + (L.indice % 2)) % PASSO_POSTE !== 0) return;
           if (sorteio(semente, id, 5002) >= CHANCE_POSTE) return;
-          const placa = sorteio(semente, id, 5003) < 0.25;
+          const placa = false; // sem placas de rua nas calçadas
           const espelho = lado === 'dir' || (L.horizontal && sorteio(semente, id, 5004) < 0.5);
           const obj = tentar(placa ? 'posteComPlaca' : 'poste', cel, 4 + sorteio(semente, id, 5005) * 8, espelho);
           if (obj) obj.chave = id;

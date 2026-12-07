@@ -33,6 +33,7 @@ const Transito = (() => {
   const TODOS_VERMELHOS = 1;
   const FASE = VERDE + AMARELO + TODOS_VERMELHOS;
   const CICLO = 2 * FASE;
+  const CHANCE_SEMAFORO = 0.3; // fração dos cruzamentos que recebem semáforo
 
   /** Cores dos dois grupos (h: horizontal, v: vertical) no instante t. */
   function fasesDoCiclo(t, deslocamento) {
@@ -90,6 +91,8 @@ const Transito = (() => {
    * Sem calçada para algum sentido (cruzamento rodeado de ruas) não há semáforo: devolve null.
    */
   function postosDoCruzamento(mapa, l, c) {
+    // Sem semáforo nas bordas do mapa (calçada de borda).
+    if (l === 0 || c === 0 || l === mapa.linhas - 1 || c === mapa.colunas - 1) return null;
     const postos = new Map();
     for (let d = 0; d < 4; d++) {
       if (!ehRua(mapa, l - DIRS[d].dy, c - DIRS[d].dx)) continue; // ninguém chega por aí
@@ -139,6 +142,8 @@ const Transito = (() => {
         if (!ehCruzamento(mapa, l, c)) continue;
         const postos = postosDoCruzamento(mapa, l, c);
         if (!postos || !postos.length) continue;
+        // Só alguns cruzamentos têm semáforo: sorteio estável por posição.
+        if (sorteioPosicao(estado.semente + 7919, l, c) >= estado.chanceSemaforo) continue;
         const id = mapa.id(l, c);
         const atual = antigos.get(id);
         novos.push({
@@ -334,8 +339,8 @@ const Transito = (() => {
     return g;
   }
 
-  /** Contorno escuro de 1 px em volta da silhueta (4 vizinhos). */
-  function comContorno(g) {
+  /** Contorno escuro de 1 px em volta da silhueta (4 vizinhos; com `cantos`, os cantos também ficam retos). */
+  function comContorno(g, cantos = false) {
     const h = g.length;
     const w = g[0].length;
     const saida = Array.from({ length: h + 2 }, () => new Array(w + 2).fill('.'));
@@ -344,7 +349,9 @@ const Transito = (() => {
     for (let y = -1; y <= h; y++) {
       for (let x = -1; x <= w; x++) {
         if (cheio(x, y)) continue;
-        if (cheio(x - 1, y) || cheio(x + 1, y) || cheio(x, y - 1) || cheio(x, y + 1)) saida[y + 1][x + 1] = 'K';
+        const vizinho = cheio(x - 1, y) || cheio(x + 1, y) || cheio(x, y - 1) || cheio(x, y + 1)
+          || (cantos && (cheio(x - 1, y - 1) || cheio(x + 1, y - 1) || cheio(x - 1, y + 1) || cheio(x + 1, y + 1)));
+        if (vizinho) saida[y + 1][x + 1] = 'K';
       }
     }
     return saida;
@@ -381,7 +388,7 @@ const Transito = (() => {
     } else {
       grade = gradeFrontal(t, dir === 1 ? 'baixo' : 'cima');
     }
-    const cv = pintar(comContorno(grade), paleta);
+    const cv = pintar(comContorno(grade, (dir === 1 || dir === 3) && t.larg > 4), paleta); // van e ônibus: cantos retos
     cacheSprites.set(chave, cv);
     return cv;
   }
@@ -478,9 +485,9 @@ const Transito = (() => {
     }
   }
 
-  function criar(mapa) {
+  function criar(mapa, opcoes = {}) {
     const estado = {
-      carros: [], semaforos: [], semaforoPorId: new Map(), t: 0, proximoId: 1,
+      carros: [], semaforos: [], semaforoPorId: new Map(), t: 0, proximoId: 1, chanceSemaforo: opcoes.chanceSemaforo ?? CHANCE_SEMAFORO,
       semente: Math.floor(Math.random() * 1e9), linhas: 0, colunas: 0,
     };
     if (!mapa || !(mapa.linhas > 0 && mapa.colunas > 0)) return estado;

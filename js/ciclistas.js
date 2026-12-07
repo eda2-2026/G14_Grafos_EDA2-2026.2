@@ -166,11 +166,14 @@ const Ciclistas = (() => {
     return cv;
   }
 
+  const REDUCAO = 0.45; // cavaleiro com a mesma altura dos pedestres (Personagens.REDUCAO = 0.6)
+
   function desenhar(ctx, ciclistas, escala) {
     for (const c of [...ciclistas].sort((a, b) => a.y - b.y)) {
-      const imagem = sprite(c), pixel = escala / 2;
+      // Ciclista menor que os carros: sprite reduzido (REDUCAO) em relação ao pixel da arte.
+      const imagem = sprite(c), pixel = escala / 2 * REDUCAO;
       ctx.fillStyle = 'rgba(36, 34, 50, 0.25)';
-      ctx.fillRect(Math.round((c.x - 2.5) * escala), Math.round(c.y * escala), 5 * escala, pixel);
+      ctx.fillRect(Math.round((c.x - 1) * escala), Math.round(c.y * escala), 2 * escala, escala / 2 * REDUCAO);
       ctx.drawImage(imagem, Math.round(c.x * escala - 11 * pixel), Math.round(c.y * escala - 19 * pixel),
         imagem.width * pixel, imagem.height * pixel);
     }
