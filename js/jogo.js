@@ -78,13 +78,6 @@ const elRotuloModo = document.getElementById('rotulo-modo');
 const elStatus = document.getElementById('status');
 const elVelocidade = document.getElementById('velocidade');
 const elMostrarGrafo = document.getElementById('chk-grafo');
-const elPausar = document.getElementById('btn-pausar');
-const elPasso = document.getElementById('btn-passo');
-const paineisBusca = Object.fromEntries(['bfs', 'dfs'].map((alg) => [alg, {
-  painel: document.getElementById(`painel-${alg}`),
-  operacao: document.getElementById(`${alg}-operacao`),
-  fronteira: document.getElementById(`${alg}-fronteira`),
-}]));
 const est = {
   vertices: document.getElementById('est-vertices'),
   arestas: document.getElementById('est-arestas'),
@@ -116,7 +109,7 @@ const ALGORITMOS = {
 //
 // Fases:
 //   'editando'    -> jogador montando a cidade
-//   'explorando'  -> operações reais da fila/pilha, inclusive na corrida
+//   'explorando'  -> animação da busca visitando os vértices (só nos modos bfs/dfs)
 //   'dirigindo'   -> carrinho(s) andando pelo caminho
 //   'chegou'      -> todos os carrinhos chegaram no B
 //   'sem-caminho' -> a busca terminou sem alcançar o B
@@ -129,9 +122,7 @@ const jogo = {
   modo: 'bfs',
   fase: 'editando',
   resultados: null, // { bfs: retorno da bfs(), dfs: retorno da dfs() }
-  buscas: {}, // estado visual de cada sequência de eventos
-  pausado: false,
-  acumulado: 0,
+  revelados: 0, // vértices da ordem de visita que já apareceram
   carros: [],
   semente: 1, // sorteia a decoração da cidade (prédios, parques, árvores)
   pedestres: [], // pessoas andando nas calçadas (só enfeite, ver pedestres.js)
@@ -163,14 +154,6 @@ function novaCidade() {
   reiniciar();
 }
 
-function cidadeDidatica() {
-  redimensionar(9, 15);
-  Object.assign(jogo, jogo.mapa.carregarDidatico());
-  jogo.semente = 14;
-  jogo.pedestres = Pedestres.criar(jogo.mapa);
-  reiniciar();
-}
-
 /** Volta para a fase de edição, refazendo o grafo a partir do mapa atual. */
 function reiniciar() {
   jogo.grafo = jogo.mapa.paraGrafo();
@@ -178,9 +161,7 @@ function reiniciar() {
   Pedestres.ajustar(jogo.pedestres, jogo.mapa);
   jogo.fase = 'editando';
   jogo.resultados = null;
-  jogo.buscas = {};
-  jogo.pausado = false;
-  jogo.acumulado = 0;
+  jogo.revelados = 0;
 
   // Na corrida cada carrinho anda numa "faixa" da rua (-1 ou +1), para os dois
   // continuarem visíveis quando dividem a mesma rua. Fora da corrida, no meio (0).
@@ -205,44 +186,12 @@ function rodarBusca() {
     bfs: bfs(jogo.grafo, jogo.origem, jogo.destino),
     dfs: dfs(jogo.grafo, jogo.origem, jogo.destino),
   };
-  for (const alg of algoritmosDoModo()) {
-    jogo.buscas[alg] = {
-      indice: 0, descobertos: new Set(), visitados: new Set(),
-      fronteira: [], frente: 0, atual: null, evento: null, retornos: 0,
-    };
-  }
-  jogo.fase = 'explorando';
-  atualizarPainel();
-}
-
-/** Reproduz uma operação registrada pelo algoritmo, sem inventar saltos ou retornos. */
-function avancarBusca() {
-  for (const alg of algoritmosDoModo()) {
-    const estado = jogo.buscas[alg];
-    const evento = jogo.resultados[alg].eventos[estado.indice];
-    if (!evento) continue;
-    estado.indice++;
-    estado.evento = evento;
-    const { tipo, vertice } = evento;
-    if (tipo === 'descobrir') {
-      estado.descobertos.add(vertice);
-      estado.fronteira.push(vertice);
-    } else if (tipo === 'visitar') {
-      estado.visitados.add(vertice);
-      estado.atual = vertice;
-      if (alg === 'bfs') estado.frente++;
-    } else if (tipo === 'voltar') {
-      estado.fronteira.pop();
-      estado.atual = vertice;
-      estado.retornos++;
-    } else if (tipo === 'encerrar') {
-      estado.fronteira.pop();
-      estado.atual = null;
-    }
-  }
-  if (algoritmosDoModo().every((alg) => jogo.buscas[alg].indice >= jogo.resultados[alg].eventos.length)) {
-    jogo.fase = jogo.resultados.bfs.caminho.length ? 'dirigindo' : 'sem-caminho';
-    jogo.carros.forEach((carro) => posicionarCarro(carro, jogo.resultados[carro.alg].caminho));
+  jogo.carros.forEach((carro) => posicionarCarro(carro, jogo.resultados[carro.alg].caminho));
+  if (jogo.modo === 'corrida') {
+    // BFS e DFS alcançam exatamente os mesmos vértices, então basta olhar uma delas
+    jogo.fase = jogo.resultados.bfs.caminho.length > 0 ? 'dirigindo' : 'sem-caminho';
+  } else {
+    jogo.fase = 'explorando';
   }
   atualizarPainel();
 }
@@ -264,13 +213,14 @@ function quadro(agora) {
 function atualizar(dt) {
   const vel = Number(elVelocidade.value);
   Pedestres.atualizar(jogo.pedestres, jogo.mapa, dt);
-  if (jogo.pausado) return;
 
   if (jogo.fase === 'explorando') {
-    jogo.acumulado += vel * 4 * dt;
-    while (jogo.acumulado >= 1 && jogo.fase === 'explorando') {
-      jogo.acumulado--;
-      avancarBusca();
+    const { ordemVisita, caminho } = jogo.resultados[jogo.modo];
+    jogo.revelados += vel * 12 * dt; // vértices revelados por segundo
+    if (jogo.revelados >= ordemVisita.length) {
+      jogo.revelados = ordemVisita.length;
+      jogo.fase = caminho.length > 0 ? 'dirigindo' : 'sem-caminho';
+      atualizarPainel();
     }
   } else if (jogo.fase === 'dirigindo') {
     const passo = (1 + vel * 1.2) * dt; // arestas percorridas neste quadro (igual para todos)
@@ -333,12 +283,10 @@ function desenhar() {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, tela.width, tela.height);
   ctx.drawImage(fundo, 0, 0, tela.width, tela.height); // ampliação sem suavização: pixels nítidos
-  if (elMostrarGrafo.checked) desenharGrafo();
-  if (jogo.resultados) {
-    for (const alg of algoritmosDoModo()) desenharExploracao(alg);
-  }
+  if (jogo.resultados && jogo.modo !== 'corrida') desenharExploracao(jogo.resultados[jogo.modo]);
   if (jogo.fase === 'dirigindo' || jogo.fase === 'chegou') desenharCaminhos();
   Pedestres.desenhar(ctx, jogo.pedestres, PIXEL);
+  if (elMostrarGrafo.checked) desenharGrafo();
   desenharPlaca(jogo.destino, Sprites.bandeiraB());
   desenharPlaca(jogo.origem, Sprites.placaA());
   // Carrinhos e identificadores ficam acima da decoração e das placas.
@@ -372,46 +320,28 @@ function asfalto(id) {
   return { x: c * TAM + esq, y: l * TAM + cima, w: TAM - esq - dir, h: TAM - cima - baixo };
 }
 
-/** Árvore de descoberta, fronteira e vértice atual; só usa eventos já reproduzidos. */
-function desenharExploracao(alg) {
-  const estado = jogo.buscas[alg];
-  const { distancia, pai } = jogo.resultados[alg];
-  const cores = ALGORITMOS[alg];
-  const corrida = jogo.modo === 'corrida';
-  const deslocamento = corrida ? (alg === 'bfs' ? -3 : 3) * PIXEL : 0;
-  const ponto = (v) => { const p = centro(v); return { x: p.x + deslocamento, y: p.y }; };
-  for (const v of estado.visitados) {
+/**
+ * Pinta os vértices já visitados. Os números indicam a distância na BFS
+ * ou a profundidade na árvore da DFS.
+ */
+function desenharExploracao(resultado) {
+  const { ordemVisita, distancia } = resultado;
+  const n = Math.floor(jogo.revelados);
+  let maxDist = 1;
+  for (const d of distancia.values()) maxDist = Math.max(maxDist, d);
+  const explorando = jogo.fase === 'explorando';
+  for (let i = 0; i < n; i++) {
+    const v = ordemVisita[i];
+    const matiz = 205 + (distancia.get(v) / maxDist) * 60;
+    const frente = explorando && i >= n - 6;
     const r = asfalto(v);
-    ctx.fillStyle = alg === 'bfs' ? 'rgba(110, 75, 20, 0.5)' : 'rgba(31, 69, 96, 0.5)';
-    ctx.fillRect(r.x + (corrida && alg === 'dfs' ? r.w / 2 : 0), r.y, corrida ? r.w / 2 : r.w, r.h);
+    ctx.fillStyle = frente ? `hsla(${matiz}, 65%, 40%, 0.7)` : `hsla(${matiz}, 55%, 28%, 0.62)`;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
   }
-  for (const v of estado.descobertos) {
-    const u = pai.get(v);
-    if (u == null) continue;
-    linhaReta(ponto(u), ponto(v), 3 * PIXEL, cores.bordaCaminho);
-    linhaReta(ponto(u), ponto(v), PIXEL, cores.corCaminho);
-  }
-  const evento = estado.evento;
-  if (jogo.fase === 'explorando' && evento?.tipo === 'voltar') {
-    const a = ponto(evento.de);
-    const b = ponto(evento.vertice);
-    linhaReta(a, b, 2 * PIXEL, '#ff9870');
-    seta((a.x + b.x) / 2, (a.y + b.y) / 2, b.x - a.x, b.y - a.y, '#fff5d7', 4 * PIXEL);
-  }
-  for (const v of estado.descobertos) {
-    const { x, y } = ponto(v);
-    ctx.fillStyle = cores.corCaminho;
-    ctx.fillRect(x - 2 * PIXEL, y - 2 * PIXEL, 4 * PIXEL, 4 * PIXEL);
-    ctx.fillStyle = estado.visitados.has(v) ? cores.corCaminho : cores.bordaCaminho;
-    ctx.fillRect(x - PIXEL, y - PIXEL, 2 * PIXEL, 2 * PIXEL);
-    if (v === estado.atual) {
-      ctx.strokeStyle = CORES.tinta;
-      ctx.lineWidth = PIXEL;
-      ctx.strokeRect(x - 3 * PIXEL, y - 3 * PIXEL, 6 * PIXEL, 6 * PIXEL);
-    }
-    if (estado.visitados.has(v)) {
-      Sprites.numero(ctx, distancia.get(v), x, y + 5 * PIXEL, corrida ? PIXEL / 2 : PIXEL, CORES.tinta, CORES.sombraTinta, true);
-    }
+  for (let i = 0; i < n; i++) {
+    const v = ordemVisita[i];
+    const { x, y } = canto(v);
+    Sprites.numero(ctx, distancia.get(v), x + TAM / 2, y + TAM / 2, PIXEL, CORES.tinta, CORES.sombraTinta, true);
   }
 }
 
@@ -548,15 +478,6 @@ function desenharGrafo() {
     ctx.fillRect(x - 3 * PIXEL, y - 3 * PIXEL, 6 * PIXEL, 6 * PIXEL);
     ctx.fillStyle = CORES.verticeGrafo;
     ctx.fillRect(x - 2 * PIXEL, y - 2 * PIXEL, 4 * PIXEL, 4 * PIXEL);
-    ctx.save();
-    ctx.font = `bold ${3 * PIXEL}px 'Courier New', monospace`;
-    ctx.textAlign = 'center';
-    ctx.lineWidth = PIXEL;
-    ctx.strokeStyle = CORES.contorno;
-    ctx.fillStyle = CORES.tinta;
-    ctx.strokeText(`v${u}`, x, y - 4 * PIXEL);
-    ctx.fillText(`v${u}`, x, y - 4 * PIXEL);
-    ctx.restore();
   }
 }
 
@@ -640,17 +561,11 @@ function atualizarPainel() {
   const mostrar = resultados && fase !== 'explorando';
   for (const alg of ['bfs', 'dfs']) {
     const p = mostrar ? passos(alg) : null;
-    est[`${alg}Visitados`].textContent = mostrar ? resultados[alg].ordemVisita.length : (jogo.buscas[alg]?.visitados.size ?? '–');
+    est[`${alg}Visitados`].textContent = mostrar ? resultados[alg].ordemVisita.length : '–';
     est[`${alg}Caminho`].textContent = mostrar ? (p !== null ? `${p} passos` : 'não achou') : '–';
   }
-  atualizarPaineisBusca();
-  const animando = fase === 'explorando' || fase === 'dirigindo';
-  elPausar.disabled = !animando;
-  elPausar.textContent = jogo.pausado ? 'Continuar' : 'Pausar';
-  elPausar.setAttribute('aria-pressed', String(jogo.pausado));
-  elPasso.disabled = fase !== 'explorando' && fase !== 'editando';
 
-  elStatus.textContent = (animando && jogo.pausado ? 'Pausado. ' : '') + mensagem(fase, modo);
+  elStatus.textContent = mensagem(fase, modo);
   // Quem "fala" na caixa de diálogo, e a fase (muda a cor do indicador)
   const nomeModo = modo === 'corrida' ? 'CORRIDA' : ALGORITMOS[modo].nome;
   elFalante.textContent = nomeModo;
@@ -658,49 +573,12 @@ function atualizarPainel() {
   elJogo.dataset.fase = fase;
 }
 
-function atualizarPaineisBusca() {
-  for (const alg of ['bfs', 'dfs']) {
-    const painel = paineisBusca[alg];
-    painel.painel.hidden = !algoritmosDoModo().includes(alg);
-    const estado = jogo.buscas[alg];
-    if (!estado) {
-      painel.operacao.textContent = alg === 'bfs'
-        ? 'Explora por camadas e garante o menor número de arestas.'
-        : 'Aprofunda um ramo; volta pela aresta quando ele se esgota.';
-      painel.fronteira.textContent = alg === 'bfs' ? 'Fila vazia' : 'Pilha vazia';
-      continue;
-    }
-    const { evento } = estado;
-    const concluido = estado.indice >= jogo.resultados[alg].eventos.length;
-    const v = evento ? `v${evento.vertice}` : 'A';
-    const textos = {
-      descobrir: `${v} ${alg === 'bfs' ? 'entrou na fila' : 'entrou na pilha de chamadas'}.`,
-      visitar: `${alg === 'bfs' ? 'Retira da fila e visita' : 'Visita'} ${v} (${alg === 'bfs' ? 'distância' : 'profundidade'} ${jogo.resultados[alg].distancia.get(evento?.vertice)}).`,
-      voltar: `Retorno: v${evento?.de} → ${v}; o ramo se esgotou. Retornos: ${estado.retornos}.`,
-      encerrar: 'Pilha esvaziada: todo o componente de A foi explorado.',
-    };
-    painel.operacao.textContent = concluido
-      ? `${jogo.resultados[alg].caminho.length ? 'B encontrado' : 'B inacessível'}. ${estado.visitados.size} visitados${alg === 'dfs' ? `; ${estado.retornos} retornos` : ''}.`
-      : (textos[evento?.tipo] || 'Aguardando a primeira operação.');
-    const inicio = alg === 'bfs' ? estado.frente : 0;
-    const tamanho = estado.fronteira.length - inicio;
-    const limite = 8;
-    const visiveis = alg === 'bfs'
-      ? estado.fronteira.slice(inicio, inicio + limite)
-      : estado.fronteira.slice(-limite);
-    const lista = visiveis.map((id) => `v${id}`).join(' → ');
-    const reticencias = tamanho > limite;
-    painel.fronteira.textContent = `${alg === 'bfs' ? 'Frente' : 'Base'} [${reticencias && alg === 'dfs' ? '… → ' : ''}${lista}${reticencias && alg === 'bfs' ? ' → …' : ''}] ${alg === 'bfs' ? 'fim' : 'topo'} · ${tamanho} ${alg === 'bfs' ? 'na fila' : 'na pilha'}`;
-  }
-}
-
 function mensagem(fase, modo) {
-  if (fase === 'editando') return 'Escolha BFS, DFS ou Corrida. Use Mapa didático para comparar o atalho e os becos, ou edite a cidade.';
+  if (fase === 'editando') return 'Monte a cidade, escolha o modo e clique em Achar caminho.';
   if (fase === 'sem-caminho') {
     return 'Sem caminho! O ponto B ficou isolado. Tire algumas barreiras e tente de novo.';
   }
   if (fase === 'explorando') {
-    if (modo === 'corrida') return 'Duas buscas no mesmo grafo: BFS expande camadas com uma fila; DFS aprofunda ramos com uma pilha. Os carros partem depois das buscas.';
     return modo === 'bfs'
       ? 'A BFS está explorando a cidade em camadas, como uma mancha crescendo em volta do A...'
       : 'A DFS se enfia por um caminho até não dar mais, e só então volta (backtracking)...';
@@ -711,11 +589,11 @@ function mensagem(fase, modo) {
 
   if (modo !== 'corrida') {
     const p = passos(modo);
-    if (fase === 'dirigindo') return `Busca concluída. O carro agora percorre o caminho de ${p} arestas encontrado pela ${ALGORITMOS[modo].nome}.`;
+    if (fase === 'dirigindo') return `A ${ALGORITMOS[modo].nome} achou um caminho de ${p} passos. Bora!nome}.`;
     if (modo === 'bfs') return `Chegou! ${p} passos, o menor caminho possível.`;
     return p === b
       ? `Chegou! ${p} passos. Desta vez a DFS deu sorte e achou um menor caminho.`
-      : `Chegou! ${p} passos. Neste mapa a DFS encontrou um caminho maior: a BFS faria em ${b}.`;
+      : `Chegou! ${p} passos. A DFS acha um caminho, mas não o menor: a BFS faria em ${b}.`;
   }
 
   // Corrida
@@ -723,7 +601,7 @@ function mensagem(fase, modo) {
     const chegouBfs = jogo.carros.find((c) => c.alg === 'bfs').chegou;
     return chegouBfs
       ? `O carrinho vermelho (BFS) chegou em ${b} passos! O azul (DFS) ainda está dando voltas...`
-      : `Corrida das rotas, com a mesma velocidade: BFS ${b} arestas × DFS ${d}. O tamanho da rota não mede o tempo de busca.`;
+      : `Corrida! Vermelho (BFS): ${b} passos × azul (DFS): ${d} passos.`;
   }
   return b < d
     ? `A BFS venceu: ${b} passos contra ${d} da DFS. A BFS sempre acha o menor caminho; a DFS só acha um caminho.`
@@ -803,23 +681,6 @@ document.querySelectorAll('input[name="modo"]').forEach((radio) => {
 document.getElementById('btn-rodar').addEventListener('click', rodarBusca);
 document.getElementById('btn-reiniciar').addEventListener('click', reiniciar);
 document.getElementById('btn-cidade').addEventListener('click', novaCidade);
-document.getElementById('btn-didatico').addEventListener('click', cidadeDidatica);
-
-function alternarPausa() {
-  if (jogo.fase !== 'explorando' && jogo.fase !== 'dirigindo') return;
-  jogo.pausado = !jogo.pausado;
-  jogo.acumulado = 0;
-  atualizarPainel();
-}
-
-elPausar.addEventListener('click', alternarPausa);
-elPasso.addEventListener('click', () => {
-  if (jogo.fase === 'editando') rodarBusca();
-  if (jogo.fase !== 'explorando') return;
-  jogo.pausado = true;
-  jogo.acumulado = 0;
-  avancarBusca();
-});
 document.getElementById('btn-limpar').addEventListener('click', () => {
   jogo.mapa.limparBarreiras();
   reiniciar();
@@ -828,8 +689,7 @@ document.getElementById('btn-limpar').addEventListener('click', () => {
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && e.target === document.body) {
     e.preventDefault();
-    if (jogo.fase === 'explorando' || jogo.fase === 'dirigindo') alternarPausa();
-    else rodarBusca();
+    rodarBusca();
   }
 });
 
@@ -845,7 +705,7 @@ jogo.ferramenta = document.querySelector('input[name="ferramenta"]:checked').val
 jogo.modo = document.querySelector('input[name="modo"]:checked').value;
 // A primeira cidade espera a fonte de pixel carregar: a altura da barra muda com
 // ela, e a largura do mapa é calculada pela área que sobra
-Promise.all([document.fonts.ready, Seedgrown.carregar(), MichaelsTrees.carregar()]).then(() => {
+Promise.all([document.fonts.ready, Seedgrown.carregar()]).then(() => {
   desenharRetrato();
   novaCidade();
   requestAnimationFrame(quadro);

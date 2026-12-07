@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#eee5cb">
   <title>Carrinho BFS · Grafos</title>
-  <link rel="stylesheet" href="css/style.css?v=buscas-13">
+  <link rel="stylesheet" href="css/style.css?v=reiniciar-6">
 </head>
 <body>
   <main class="tela">
@@ -80,7 +80,6 @@
           <button id="btn-cidade" title="Nova cidade" class="botao" type="button">
             <canvas class="icone" data-icone="cidade" aria-hidden="true"></canvas><span>Nova cidade</span>
           </button>
-          <button id="btn-didatico" title="Mapa com atalho e becos para comparar BFS e DFS" class="botao" type="button">Mapa didático</button>
           <button id="btn-limpar" title="Tirar barreiras" class="botao" type="button">
             <canvas class="icone" data-icone="vassoura" aria-hidden="true"></canvas><span>Tirar barreiras</span>
           </button>
@@ -100,29 +99,6 @@
         <div class="contador contador-dfs"><dt>DFS caminho</dt><dd id="dfs-caminho">–</dd></div>
       </dl>
 
-      <section class="painel-busca" aria-label="Como as buscas funcionam">
-        <div class="conceito-grafo">Grafo não direcionado e sem pesos: cada célula de rua é um vértice; ruas vizinhas têm uma aresta de custo 1. BFS e DFS são duas buscas nesse mesmo grafo.</div>
-        <div class="buscas" id="buscas">
-          <article class="busca busca-bfs" id="painel-bfs">
-            <strong>BFS · fila (primeiro a entrar, primeiro a sair)</strong>
-            <p id="bfs-operacao">Explora por camadas e garante o menor número de arestas.</p>
-            <p class="estrutura" id="bfs-fronteira">Fila vazia</p>
-            <small>Número no mapa = distância mínima até A. Frente da fila à esquerda.</small>
-          </article>
-          <article class="busca busca-dfs" id="painel-dfs" hidden>
-            <strong>DFS · pilha de chamadas (último a entrar, primeiro a sair)</strong>
-            <p id="dfs-operacao">Aprofunda um ramo; volta pela aresta quando ele se esgota.</p>
-            <p class="estrutura" id="dfs-fronteira">Pilha vazia</p>
-            <small>Número no mapa = profundidade na árvore da DFS. Topo da pilha à direita.</small>
-          </article>
-        </div>
-        <div class="controles-busca">
-          <span>Vértices: contorno = descoberto; preenchido = visitado; borda clara = atual. Linhas coloridas = árvore da busca.</span>
-          <button id="btn-pausar" class="botao" type="button" disabled>Pausar</button>
-          <button id="btn-passo" class="botao" type="button">Próximo passo</button>
-        </div>
-      </section>
-
       <div class="area-mapa">
         <canvas id="tela" width="1056" height="624" aria-label="Mapa da cidade. Clique ou arraste nas ruas para usar a ferramenta escolhida."></canvas>
       </div>
@@ -140,22 +116,19 @@
 
   <noscript>Ative o JavaScript no navegador para jogar.</noscript>
 
-  <script src="js/grafo.js?v=buscas-13"></script>
+  <script src="js/grafo.js"></script>
   <script src="js/cidade.js?v=historicos-1"></script>
-  <script src="js/mapa.js?v=buscas-13"></script>
+  <script src="js/mapa.js?v=historicos-1"></script>
   <script src="js/tiles-tiny16.js"></script>
   <script src="js/tiles-kenney.js"></script>
   <script src="js/pixels-sprites.js?v=transparente-11"></script>
   <script src="js/seedgrown-dados.js?v=transparente-11"></script>
   <script src="js/seedgrown.js?v=transparente-11"></script>
-  <script src="js/arvores-michaels-dados.js?v=transparente-11"></script>
-  <script src="js/arvores-michaels.js?v=transparente-11"></script>
   <script src="js/carros-tiny.js?v=tiny-cars-1"></script>
-  <script src="js/detalhes-arvores.js?v=arvores-13"></script>
-  <script src="js/sprites.js?v=arvores-13"></script>
+  <script src="js/sprites.js?v=arvores-uniformes-14"></script>
   <script src="js/historicos.js?v=historicos-2"></script>
-  <script src="js/cenario.js?v=arvores-13"></script>
+  <script src="js/cenario.js?v=arvores-uniformes-14"></script>
   <script src="js/pedestres.js?v=arte32-7"></script>
-  <script src="js/jogo.js?v=buscas-faixas-15"></script>
+  <script src="js/jogo.js?v=faixas-16&arvores=14"></script>
 </body>
 </html>

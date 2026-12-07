@@ -100,27 +100,4 @@ class Mapa {
       if (this.celulas[i] === BARREIRA) this.celulas[i] = RUA;
     }
   }
-
-  /** Um ciclo, um atalho e dois becos para comparar as buscas sem depender de sorte. */
-  carregarDidatico() {
-    const desenho = [
-      '###############',
-      '#####.#########',
-      '###.........###',
-      '###.#######.###',
-      '###.........###',
-      '#######.#######',
-      '#######.#######',
-      '###############',
-      '###############',
-    ];
-    if (this.linhas !== desenho.length || this.colunas !== desenho[0].length) {
-      throw new Error('O mapa didático usa 9 linhas e 15 colunas.');
-    }
-    this.historicos = [];
-    desenho.forEach((linha, l) => [...linha].forEach((celula, c) => {
-      this.definir(l, c, celula === '.' ? RUA : PREDIO);
-    }));
-    return { origem: this.id(4, 3), destino: this.id(4, 11) };
-  }
 }
