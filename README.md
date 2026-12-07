@@ -32,15 +32,11 @@
 
 Trabalho de **Estruturas de Dados 2 (2026.2)** da **Universidade de Brasília - FCTE**.
 
-A cidade é uma grade de ruas, terrenos (casas, árvores e jardins) e cones de obra, desenhada em pixel art 3/4 no estilo das cidades dos RPGs portáteis. Por trás dela existe um **grafo não direcionado**: cada **rua** é um **vértice** e duas ruas vizinhas formam uma **aresta**. Terrenos e cones ficam de fora, então o carrinho não passa por eles.
+A cidade é uma grade de ruas, prédios e cones de obra, e por trás dela existe um **grafo não direcionado**: cada **rua** é um **vértice** e duas ruas vizinhas formam uma **aresta**. Prédios e cones ficam de fora, então o carrinho não passa por eles.
 
 A **Busca em Largura (BFS)** sai do ponto A e visita as ruas em camadas: primeiro as que estão a 1 passo, depois as que estão a 2, e assim por diante. Por isso, a primeira vez que ela chega ao ponto B é pelo **menor caminho**.
 
-O jogo também roda a **Busca em Profundidade (DFS)**, que aprofunda um ramo e volta pela aresta de descoberta quando ele se esgota (**backtracking**). Ela alcança B se houver caminho, mas não garante o menor. **BFS e DFS são algoritmos sobre o mesmo grafo não direcionado e sem pesos**, não dois tipos de grafos. As duas buscas custam **O(V + E)**.
-
-A animação reproduz as operações registradas pelos próprios algoritmos: a BFS insere e remove vértices de uma **fila FIFO**; a DFS usa uma **pilha de chamadas**, com os retornos pelos becos. A árvore de descoberta aparece no mapa, separada das arestas do grafo completo. Vértices descobertos têm contorno; visitados são preenchidos e o atual tem borda clara. Os números mostram distância mínima na BFS e profundidade na árvore da DFS. O painel exibe o conteúdo da fila ou pilha e os contadores acompanham as visitas.
-
-No modo **Corrida**, as buscas também são animadas, com uma operação por algoritmo a cada intervalo. Só depois de ambas terminarem os carros partem juntos, com a mesma velocidade. A BFS chega primeiro ou empata nessa **corrida das rotas**, pois minimiza arestas; isso não significa que sempre explore menos vértices ou execute a busca mais rápido. O **Mapa didático** tem um atalho, um ciclo e becos: a BFS encontra uma rota de 8 arestas; a DFS retorna de um beco e encontra uma de 12, na ordem de vizinhos usada pelo mapa.
+Para mostrar por que usamos a BFS, o jogo também roda a **Busca em Profundidade (DFS)**, que segue uma rua até cair num beco sem saída e só então volta. Ela também chega ao B, mas não garante o menor caminho. No modo **Corrida**, os dois carrinhos saem juntos e o da BFS sempre chega primeiro ou empata. As duas buscas custam **O(V + E)**.
 
 ## Integrantes
 
@@ -55,18 +51,12 @@ No modo **Corrida**, as buscas também são animadas, com uma operação por alg
 
 ## Como usar
 
-1. Escolha o modo: **BFS** (carrinho vermelho), **DFS** (carrinho azul) ou **Corrida**, com os dois juntos.
-2. Clique em **Achar caminho** (ou aperte `Espaço`) e acompanhe a busca explorando a cidade e depois o carrinho indo até B. Durante a animação, `Espaço` ou **Pausar/Continuar** alterna a pausa. **Próximo passo** pausa e reproduz uma operação da busca (uma de cada algoritmo na Corrida); também inicia a busca pausada a partir da edição.
-3. Com **Obstáculo**, clique ou arraste nas ruas para colocar ou tirar cones; clicar num terreno abre um beco. Com **Ponto A** (placa de saída) e **Ponto B** (bandeira de chegada), mude a saída e a chegada.
-4. Use **Mapa didático** para comparar as buscas em um cenário fixo, **Nova cidade** para gerar outro mapa, **Tirar barreiras** para remover os cones, **Grafo** para ver os vértices com seus IDs e todas as arestas, e **Velocidade** para acelerar a animação.
+1. Escolha o modo: **BFS**, **DFS** ou **🏎️ Corrida BFS × DFS**.
+2. Clique em **▶ Achar caminho** (ou aperte `Espaço`) e acompanhe a busca explorando a cidade e o carrinho indo até o B.
+3. Com **🚧 Obstáculo**, clique ou arraste nas ruas para colocar ou tirar cones. Com **🟢 Ponto A** e **🏁 Ponto B**, mude a saída e a chegada.
+4. Use **🎲 Nova cidade** para gerar outro mapa, **Mostrar grafo** para ver os vértices e as arestas, e **Velocidade** para acelerar a animação.
 
-Acima do mapa, os contadores comparam quantos vértices cada busca visitou e o tamanho do caminho que cada uma achou. O resultado das rotas aparece depois da exploração; ao editar o mapa, todo o estado da busca é reiniciado.
-
-Para verificar os algoritmos, os eventos da animação e a conversão do mapa em grafo, use Node.js, sem instalar dependências:
-
-```bash
-node --test testes/buscas.test.js
-```
+Embaixo do mapa, uma tabela compara quantos vértices cada busca visitou e o tamanho do caminho que cada uma achou.
 
 ## Como executar
 
@@ -103,7 +93,7 @@ E abra [localhost:8000](http://localhost:8000) no navegador.
 
 A cidade usa uma grade de 32 × 32 px por célula, com detalhes de 1 pixel em copas, grama, vidros, fachadas, pavimentos, carros e barreiras. O cenário é ampliado 2 vezes sem suavização e ajustado à área disponível. A geometria de ruas e rotas continua usando 16 unidades lógicas por célula. O navegador desenha paletas e pixels RGBA dos arquivos `.js`, com fundo transparente; não carrega PNGs, CDN ou imagens externas. O jogo também abre diretamente pelo `index.html`.
 
-Árvores, arbustos e pedras usam o **Seedgrown**, e as árvores também usam **Free 32x32 Pixel Art Trees**. Os sprites preservam os pixels e as cores dos autores. A cidade mistura primavera, verão e outono, sem árvores nevadas. Do segundo pacote, usa somente as árvores completas; as peças de conexão de florestas não são sorteadas como árvores. O Seedgrown completo está em `assets/seedgrown`, incluindo as resoluções de 32, 48 e 64 px; o segundo pacote está em `assets/michaels-trees`. Os empacotadores em `ferramentas/` convertem esses originais em pixels com transparência, sem precisar de dependências.
+Árvores, arbustos e pedras usam o **Seedgrown**, preservando os pixels e as cores do autor. Todas as árvores usam o estágio adulto, com o mesmo acabamento de folhas, casca e iluminação. Os portes de 16 e 24 unidades lógicas correspondem diretamente aos sprites de 32 e 48 px, mantendo a densidade de pixels uniforme. A cidade mistura carvalhos e pinheiros de primavera, verão e outono, com dez variantes de copa por espécie e estação, sem árvores nevadas. O pacote completo está em `assets/seedgrown`. O pacote **Free 32x32 Pixel Art Trees**, permanece em `assets/michaels-trees` como referência, fora da geração atual. Os empacotadores em `ferramentas/` convertem os originais em pixels com transparência, sem precisar de dependências.
 
 O plantio forma grupos e clareiras, respeita caminhos e mobiliário e rejeita copas que invadiriam prédios comuns ou históricos. A mesma semente preserva a vegetação ao reiniciar a cidade.
 
