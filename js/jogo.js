@@ -39,6 +39,8 @@ function ajustarTela() {
 }
 new ResizeObserver(ajustarTela).observe(areaMapa);
 
+const AUMENTO_CIDADE = 1.2;
+
 /**
  * Mantém só 30% da redução entre a densidade original (células de 1,65 rem)
  * e a cidade compacta (3,5 rem), acompanhando a escala dos controles.
@@ -50,7 +52,9 @@ function tamanhoParaTela() {
   const unidade = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const linhasOriginais = Math.max(15, Math.min(Cidade.CONFIG.linhas, Math.round(h / (1.65 * unidade))));
   const linhasCompactas = Math.max(9, Math.min(Cidade.CONFIG.linhas, Math.round(h / (3.5 * unidade))));
-  const linhas = Math.round(linhasOriginais - 0.3 * (linhasOriginais - linhasCompactas));
+  const linhasBase = linhasOriginais - 0.3 * (linhasOriginais - linhasCompactas);
+  // Menos células na mesma área = tudo maior na tela (+20%)
+  const linhas = Math.max(9, Math.round(linhasBase / AUMENTO_CIDADE));
   return { linhas, colunas: Math.max(12, Math.min(90, Math.round((linhas * w) / h))) };
 }
 
@@ -690,7 +694,7 @@ function mensagem(fase, modo) {
 
   if (modo !== 'corrida') {
     const p = passos(modo);
-    if (fase === 'dirigindo') return `A ${ALGORITMOS[modo].nome} achou um caminho de ${p} passos. Bora!nome}.`;
+    if (fase === 'dirigindo') return `A ${ALGORITMOS[modo].nome} achou um caminho de ${p} passos. Bora!`;
     if (modo === 'bfs') return `Chegou! ${p} passos, o menor caminho possível.`;
     return p === b
       ? `Chegou! ${p} passos. Desta vez a DFS deu sorte e achou um menor caminho.`
@@ -827,7 +831,7 @@ visaoMapa.ativarMovimento(jogo.ferramenta === 'mover');
 jogo.modo = document.querySelector('input[name="modo"]:checked').value;
 // A primeira cidade espera a fonte de pixel carregar: a altura da barra muda com
 // ela, e a largura do mapa é calculada pela área que sobra
-Promise.all([document.fonts.ready, Seedgrown.carregar()]).then(() => {
+Promise.all([document.fonts.ready, Vegetacao.carregar()]).then(() => {
   novaCidade();
   requestAnimationFrame(quadro);
 }).catch((erro) => {

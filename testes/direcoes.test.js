@@ -111,7 +111,7 @@ test('sakura troca o verde das folhas por rosa e preserva tronco, contorno e rel
   const dados = new Uint8ClampedArray(pixels.flat());
   const cv = { width: 5, height: 1, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: dados }), putImageData() {} }) };
   const ctx = vm.createContext({ document: { createElement: () => cv }, Cidade: { sorteio: () => 0.5 },
-    Seedgrown: { sprite: () => ({ width: 5, height: 1, limitesCopa: [0, 4], seedgrown: { tipo: 'oak' } }) } });
+    Vegetacao: { sprite: () => ({ width: 5, height: 1, limitesCopa: [0, 4], vegetacao: { tipo: 'oak' } }) } });
   const fonte = readFileSync(join(__dirname, '..', 'js', 'sprites.js'), 'utf8');
   const inicio = fonte.indexOf('const RAMPA_SAKURA');
   const fim = fonte.indexOf('/** Um único acabamento');

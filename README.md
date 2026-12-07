@@ -1,4 +1,4 @@
-<h1 align="center">Carrinho BFS</h1>
+<h1 align="center">Rota Urbana</h1>
 
 <p align="center">
   Jogo em pixel art para visualizar buscas em grafos pelas ruas de uma cidade<br>
@@ -21,7 +21,7 @@
 
 ## Sobre o projeto
 
-**Carrinho BFS** é um trabalho da disciplina **Estruturas de Dados 2 (2026.2)** da Universidade de Brasília - FCTE.
+**Rota Urbana** é um trabalho da disciplina **Estruturas de Dados 2 (2026.2)** da Universidade de Brasília - FCTE.
 
 A aplicação transforma uma cidade em um grafo e compara duas estratégias de busca para levar um carrinho do ponto A ao ponto B:
 
@@ -159,6 +159,10 @@ G14_Grafos_EDA2-2026.2/
 │   └── ...
 │
 ├── assets/
+│   ├── cenario/          tiles do terreno e da fonte
+│   ├── vegetacao/        árvores, arbustos e pedras
+│   ├── veiculos/         carrinhos
+│   └── tipografia/       fonte de pixel
 ├── ferramentas/
 ├── testes/
 └── README.md
@@ -173,6 +177,7 @@ G14_Grafos_EDA2-2026.2/
 | `js/jogo.js` | Canvas, animação dos carrinhos, corrida e controles |
 | `js/cenario.js` | Desenho da cidade: ruas, calçadas, terrenos e cones |
 | `js/sprites.js` | Sprites de 32 x 32: carrinhos, barreiras, placas e árvores |
+| `js/vegetacao.js` | Recorte das árvores, arbustos e pedras dos atlas de `assets/vegetacao/` |
 | `js/visao-mapa.js` | Zoom e arraste do mapa |
 | `ferramentas/` | Scripts que geram os sprites e os dados em `.js` |
 | `testes/` | Testes automatizados |
@@ -248,7 +253,6 @@ Por isso, quando o objetivo é o menor caminho em um grafo sem pesos, a BFS é a
 ## Referências
 
 - **CORMEN, T. H. et al.** *Introduction to Algorithms.* 3rd ed. MIT Press, 2009.
-- **Tiny16**, **Tiny Cars**, **Seedgrown** e **Kenney** - pacotes de arte usados no cenário e nos sprites (em `assets/`).
 
 ---
 

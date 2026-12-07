@@ -1,4 +1,4 @@
-/** Converte os PNGs RGBA do Tiny Cars em pixels RLE.
+/** Converte os PNGs RGBA dos carros em pixels RLE.
  * Sem dependências. Preserva cores e transparência e permite abrir via file://.
  * Executar: node ferramentas/extrair-carros.js
  */
@@ -42,8 +42,8 @@ function lerRGBA(arquivo) {
 const paleta = [0];
 const indices = new Map([[0, 0]]);
 const carros = {};
-for (const [alg, arquivo] of [['bfs', 'red32a.png'], ['dfs', 'blue32a.png']]) {
-  const png = lerRGBA(path.join(raiz, 'assets', 'tiny-cars', arquivo));
+for (const [alg, arquivo] of [['bfs', 'carro-vermelho.png'], ['dfs', 'carro-azul.png']]) {
+  const png = lerRGBA(path.join(raiz, 'assets', 'veiculos', arquivo));
   if (png.largura !== 256 || png.altura !== 32) throw Error('Esperava oito quadros de 32 × 32');
   carros[alg] = {};
   for (const [direcao, quadro] of Object.entries({ esquerda: 1, cima: 3, direita: 5, baixo: 7 })) {
@@ -61,10 +61,10 @@ for (const [alg, arquivo] of [['bfs', 'red32a.png'], ['dfs', 'blue32a.png']]) {
     carros[alg][direcao] = rle;
   }
 }
-const saida = `/** Gerado por ferramentas/extrair-carros.js. Tiny Cars.
+const saida = `/** Gerado por ferramentas/extrair-carros.js.
  * Paleta RGBA e pares [quantidade, índice] por quadro, sem alterar a arte.
  */
-const CARROS_TINY = Object.freeze(${JSON.stringify({ tamanho: 32, paleta, carros })});
+const DADOS_CARROS = Object.freeze(${JSON.stringify({ tamanho: 32, paleta, carros })});
 `;
-fs.writeFileSync(path.join(raiz, 'js', 'carros-tiny.js'), saida);
+fs.writeFileSync(path.join(raiz, 'js', 'carros-dados.js'), saida);
 console.log(`Carros extraídos: 8 quadros, ${paleta.length} cores, ${Buffer.byteLength(saida)} bytes.`);

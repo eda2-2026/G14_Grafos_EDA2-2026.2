@@ -4,74 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#eee5cb">
-  <title>Carrinho BFS · Grafos</title>
-  <link rel="stylesheet" href="css/style.css?v=zoom-8">
+  <title>Rota Urbana · Grafos</title>
+  <link rel="stylesheet" href="css/style.css?v=interface-5">
 </head>
 <body>
   <main class="tela">
-    <section id="jogo" class="jogo" data-fase="editando" aria-label="Cidade do Carrinho BFS">
+    <section id="jogo" class="jogo" data-fase="editando" aria-label="Cidade da Rota Urbana">
       <header class="barra-jogo">
         <div class="identidade-jogo">
-          <div>
-            <h1>Carrinho BFS</h1>
-            <span id="rotulo-modo">MODO: BFS</span>
-          </div>
+          <h1>Rota Urbana</h1>
+          <span id="rotulo-modo">MODO: BFS</span>
         </div>
 
-        <fieldset class="grupo">
-          <legend>MODO</legend>
-          <div class="opcoes">
-            <label class="opcao">
-              <input type="radio" name="modo" value="bfs" checked>
-              <span class="botao"><canvas class="icone" data-icone="bfs" aria-hidden="true"></canvas>BFS</span>
-            </label>
-            <label class="opcao">
-              <input type="radio" name="modo" value="dfs">
-              <span class="botao"><canvas class="icone" data-icone="dfs" aria-hidden="true"></canvas>DFS</span>
-            </label>
-            <label class="opcao">
-              <input type="radio" name="modo" value="corrida">
-              <span class="botao"><canvas class="icone" data-icone="corrida" aria-hidden="true"></canvas>Corrida</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="grupo">
-          <legend>FERRAMENTA</legend>
-          <div class="opcoes">
-            <label class="opcao">
-              <input type="radio" name="ferramenta" value="obstaculo" checked>
-              <span class="botao"><canvas class="icone" data-icone="barreira" aria-hidden="true"></canvas>Barreira</span>
-            </label>
-            <label class="opcao">
-              <input type="radio" name="ferramenta" value="a">
-              <span class="botao"><canvas class="icone" data-icone="pontoA" aria-hidden="true"></canvas>Ponto A</span>
-            </label>
-            <label class="opcao">
-              <input type="radio" name="ferramenta" value="b">
-              <span class="botao"><canvas class="icone" data-icone="pontoB" aria-hidden="true"></canvas>Ponto B</span>
-            </label>
-            <label class="opcao" title="Arraste para mover o mapa">
-              <input type="radio" name="ferramenta" value="mover">
-              <span class="botao">Mover mapa</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="grupo grupo-vista">
-          <legend>VISTA</legend>
+        <div class="grupo grupo-vista" role="group" aria-labelledby="rotulo-grupo-vista">
+          <span class="rotulo-grupo" id="rotulo-grupo-vista">VISTA</span>
           <div class="opcoes">
             <label class="opcao">
               <input type="checkbox" id="chk-grafo">
               <span class="botao"><canvas class="icone" data-icone="grafo" aria-hidden="true"></canvas>Grafo</span>
             </label>
-            <label class="velocidade">
-              <canvas class="icone" data-icone="velocidade" aria-hidden="true"></canvas>
-              <span class="rotulo-velocidade">Velocidade</span>
-              <input type="range" id="velocidade" min="1" max="10" value="5" aria-label="Velocidade">
-            </label>
           </div>
-        </fieldset>
+          <label class="velocidade">
+            <canvas class="icone" data-icone="velocidade" aria-hidden="true"></canvas>
+            <span>Velocidade</span>
+            <input type="range" id="velocidade" min="1" max="10" value="5" aria-label="Velocidade">
+          </label>
+        </div>
 
         <div class="acoes">
           <button id="btn-rodar" title="Achar caminho (Espaço)" class="botao botao-principal" type="button">
@@ -86,6 +44,48 @@
           <button id="btn-limpar" title="Tirar barreiras" class="botao" type="button">
             <canvas class="icone" data-icone="vassoura" aria-hidden="true"></canvas><span>Tirar barreiras</span>
           </button>
+        </div>
+
+        <div class="comandos">
+          <div class="grupo" role="group" aria-labelledby="rotulo-grupo-modo">
+            <span class="rotulo-grupo" id="rotulo-grupo-modo">MODO</span>
+            <div class="opcoes">
+              <label class="opcao">
+                <input type="radio" name="modo" value="bfs" checked>
+                <span class="botao"><canvas class="icone" data-icone="bfs" aria-hidden="true"></canvas>BFS</span>
+              </label>
+              <label class="opcao">
+                <input type="radio" name="modo" value="dfs">
+                <span class="botao"><canvas class="icone" data-icone="dfs" aria-hidden="true"></canvas>DFS</span>
+              </label>
+              <label class="opcao">
+                <input type="radio" name="modo" value="corrida">
+                <span class="botao"><canvas class="icone" data-icone="corrida" aria-hidden="true"></canvas>Corrida</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grupo" role="group" aria-labelledby="rotulo-grupo-ferramenta">
+            <span class="rotulo-grupo" id="rotulo-grupo-ferramenta">FERRAMENTA</span>
+            <div class="opcoes">
+              <label class="opcao">
+                <input type="radio" name="ferramenta" value="obstaculo" checked>
+                <span class="botao"><canvas class="icone" data-icone="barreira" aria-hidden="true"></canvas>Barreira</span>
+              </label>
+              <label class="opcao">
+                <input type="radio" name="ferramenta" value="a">
+                <span class="botao"><canvas class="icone" data-icone="pontoA" aria-hidden="true"></canvas>Ponto A</span>
+              </label>
+              <label class="opcao">
+                <input type="radio" name="ferramenta" value="b">
+                <span class="botao"><canvas class="icone" data-icone="pontoB" aria-hidden="true"></canvas>Ponto B</span>
+              </label>
+              <label class="opcao" title="Arraste para mover o mapa">
+                <input type="radio" name="ferramenta" value="mover">
+                <span class="botao"><canvas class="icone" data-icone="mover" aria-hidden="true"></canvas>Mover mapa</span>
+              </label>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -128,16 +128,15 @@
   <script src="js/grafo.js"></script>
   <script src="js/cidade.js?v=historicos-1"></script>
   <script src="js/mapa.js?v=historicos-1"></script>
-  <script src="js/tiles-tiny16.js?v=terra-1"></script>
-  <script src="js/tiles-kenney.js"></script>
+  <script src="js/tiles-cenario.js?v=organizado-1"></script>
   <script src="js/pixels-sprites.js?v=transparente-11"></script>
-  <script src="js/seedgrown-dados.js?v=transparente-11"></script>
-  <script src="js/seedgrown.js?v=transparente-11"></script>
-  <script src="js/carros-tiny.js?v=tiny-cars-1"></script>
-  <script src="js/sprites.js?v=sakura-1"></script>
+  <script src="js/vegetacao-dados.js?v=organizado-1"></script>
+  <script src="js/vegetacao.js?v=organizado-1"></script>
+  <script src="js/carros-dados.js?v=carros-2"></script>
+  <script src="js/sprites.js?v=organizado-1"></script>
   <script src="js/historicos.js?v=historicos-2"></script>
-  <script src="js/cenario.js?v=sakura-1"></script>
-  <script src="js/arvores.js?v=vento-2"></script>
+  <script src="js/cenario.js?v=organizado-1"></script>
+  <script src="js/arvores.js?v=organizado-1"></script>
   <script src="js/mobiliario.js?v=mobiliario-2"></script>
   <script src="js/fonte-dados.js?v=fonte-1"></script>
   <script src="js/fontes.js?v=fonte-1"></script>
@@ -148,6 +147,6 @@
   <script src="js/ciclistas.js?v=pedalada-1"></script>
   <script src="js/visao-mapa.js?v=zoom-1"></script>
   <script src="js/transito.js?v=transito-3"></script>
-  <script src="js/jogo.js?v=ciclistas-5"></script>
+  <script src="js/jogo.js?v=ciclistas-7"></script>
 </body>
 </html>

@@ -1,23 +1,21 @@
 /**
  * sprites.js
  *
- * Arte da cidade em 32 x 32 px. Árvores originais dos pacotes Seedgrown; carros originais.
- * Ícones e cenário também usam
- * detalhes na resolução final. Os tiles Tiny16 permanecem como fontes legadas.
+ * Arte da cidade em 32 x 32 px. As árvores vêm dos atlas de vegetação
+ * (js/vegetacao.js) e os carros de js/carros-dados.js. Grama, cercas, flores e
+ * canteiros vêm dos tiles do cenário (js/tiles-cenario.js). Casas, cone, placa
+ * do A, bandeira do B e ícones são arte feita aqui, na mesma paleta e em 3/4
+ * (topo e frente visíveis, sombra dura para a direita e para baixo).
  *
  * Cada sprite é uma lista de textos: cada letra é um pixel e a paleta diz a
- * cor de cada letra ('.' é transparente). Grama, cercas, flores, canteiros e a
- * árvore grande vêm do Tiny16 (js/tiles-tiny16.js); os carros vêm do Tiny Cars
- *. Casas, cone, placa do A, bandeira do B e ícones são arte
- * original feita aqui, na mesma paleta e em 3/4 (topo e frente visíveis,
- * sombra dura para a direita e para baixo).
+ * cor de cada letra ('.' é transparente).
  *
  * Os sprites são pintados uma vez num canvas pequeno (1 px da arte = 1 px do
  * canvas) e depois ampliados sem suavização, para os pixels ficarem nítidos.
  */
 
-// Paleta do Tiny16 (as mesmas letras de js/tiles-tiny16.js)
-const PALETA_TINY16 = {
+// Paleta dos tiles do cenário (as mesmas letras de js/tiles-cenario.js)
+const PALETA_CENARIO = {
   c: '#c5ccb8', k: '#433455', g: '#93a167', G: '#557064',
   s: '#9a9a97', S: '#6f6776', u: '#7ca4c5', U: '#666092',
   w: '#be955c', W: '#8d6268', q: '#c28d75', r: '#9a4f50',
@@ -26,7 +24,7 @@ const PALETA_TINY16 = {
   b: '#416aa3', o: '#9d9f7f', a: '#64b1af',
 };
 
-// Cores de telhado das casas, tiradas da paleta do Tiny16
+// Cores de telhado das casas, tiradas da paleta do cenário
 // (u = telha clara, U = telha escura, h = brilho da cumeeira e do beiral)
 const TELHADOS = {
   azul: { u: '#7ca4c5', U: '#666092', h: '#b3cfe2' },
@@ -34,39 +32,6 @@ const TELHADOS = {
   verde: { u: '#67ad73', U: '#387080', h: '#a6d39a' },
   marrom: { u: '#be955c', U: '#8d6268', h: '#e0c38f' },
   roxo: { u: '#a593a5', U: '#8b5580', h: '#cdbfcd' },
-};
-
-// Verdes do mapa aplicados às árvores urbanas: contorno, brilho, copa, sombra da copa
-// e tronco. O verde-água original saturado demais competiria com a rota e os carrinhos.
-const PALETA_ARVORE_CIDADE = {
-  k: '#222b20', h: '#8ba075', g: '#637452', G: '#4a5837',
-  t: '#4e3b2e', o: '#8a6a4a', O: '#6e5440',
-};
-
-/*
- * Paletas das espécies. As copas são geradas por semente, com volumes de
- * folhas sobrepostos e portes de 12 a 24 px. Frutas e flores só pintam o
- * interior da folhagem. As palmeiras usam a arte original (ARTE_PALMEIRAS).
- */
-const TRONCO = { t: '#4e3b2e', o: '#8a6a4a', O: '#6e5440' };
-const COPA_VERDE = { k: '#222b20', h: '#8ba075', g: '#637452', G: '#4a5837' };
-
-const VARIEDADES_ARVORE_LEGADAS = {
-  // Pinheiros (sem frutos)
-  pinheiro: { base: 'arvore', copa: { k: '#1a2418', h: '#6f8a5a', g: '#4d6640', G: '#36492c' } },
-  pinheiroAzul: { base: 'arvore', copa: { k: '#1c2622', h: '#8fa89a', g: '#5f7f70', G: '#455f54' } },
-  // Frutíferas
-  laranjeira: { base: 'arvoreLarga', copa: COPA_VERDE, enfeite: 'fruta', cores: { F: '#ffd08a', f: '#f28a1e', q: '#b05a10' } },
-  macieira: { base: 'arvoreLarga', copa: { k: '#24301c', h: '#a3b86c', g: '#7a9150', G: '#5a7038' }, enfeite: 'fruta', cores: { F: '#ff9f96', f: '#e0333a', q: '#8a1f24' } },
-  // Outono
-  carvalho: { base: 'arvoreLarga', copa: { k: '#3a2a14', h: '#e8b860', g: '#c98a3a', G: '#9a5f24' } },
-  bordo: { base: 'arvoreLarga', copa: { k: '#3a1a12', h: '#e0784a', g: '#b5482c', G: '#86301e' } },
-  ginkgo: { base: 'arvoreLarga', copa: { k: '#3a3010', h: '#f0d070', g: '#d4a83a', G: '#a07a22' } },
-  // Cerejeira em flor, estilo sakura (no máximo MAX_SAKURAS no mapa, ver cenario.js)
-  cerejeira: { base: 'arvoreLarga', copa: { k: '#5e3442', h: '#fff2f6', g: '#f9cddb', G: '#e6a2b9' }, enfeite: 'flor', cores: { F: '#ffffff', f: '#f28fb0' } },
-  // Palmeiras
-  coqueiro: { palmeira: true },
-  tamareira: { palmeira: true },
 };
 
 const VARIEDADES_ARVORE = {
@@ -79,56 +44,6 @@ const VARIEDADES_ARVORE = {
   pinheiroOutono: { tipo: 'pine', estacao: 'autumn' },
 };
 
-const FORMAS_ENFEITE = {
-  fruta: [[0, 0, 'F'], [1, 0, 'f'], [0, 1, 'f'], [1, 1, 'q']],
-  flor: [[1, 0, 'f'], [0, 1, 'f'], [1, 1, 'F'], [2, 1, 'f'], [1, 2, 'f']],
-};
-
-// Palmeiras vistas de cima em 3/4: coroa de folhas em estrela e tronco anelado.
-// k contorno, h/g/G folhas, t/o tronco, c/C/x frutos (cocos ou tâmaras).
-const ARTE_PALMEIRAS = {
-  coqueiro: [
-    '................',
-    '.kk.....k....kk.',
-    'kgGk...khk..kGgk',
-    '.kgGk..kgk.kGgk.',
-    '..kgGkkhgkkGgk..',
-    'kk.kgghhhggGk.kk',
-    'kGgggghcCggggGgk',
-    '.kkkGgcxcCgGkkk.',
-    '...kGkcxxckGk...',
-    '..kGk.kotk.kGk..',
-    '..kk..kotk..kk..',
-    '.......kotk.....',
-    '.......kotk.....',
-    '.......kotk.....',
-    '......kootk.....',
-    '................',
-  ],
-  tamareira: [
-    '................',
-    '...kk..kk..kk...',
-    '..khgk.khk.kghk.',
-    '...kgGkkgkkGgk..',
-    'kkk.kgghhhggk.kk',
-    'kGgkkghhhhhgkkGk',
-    '.kGggghhhhggggk.',
-    '.kkkkgCcCcCgkkk.',
-    '...kGkcxcxckGk..',
-    '..kGk.kCcCk.kGk.',
-    '..kk...kotk..kk.',
-    '.......kotk.....',
-    '.......kotk.....',
-    '.......kotk.....',
-    '.......kotk.....',
-    '......kootk.....',
-  ],
-};
-const PALETAS_PALMEIRA = {
-  coqueiro: { k: '#1f2a1c', h: '#a8c070', g: '#6f9a48', G: '#4a6a34', t: '#6e5440', o: '#a8875a', c: '#7a4a28', C: '#a8703a', x: '#4e2e18' },
-  tamareira: { k: '#1f2a1c', h: '#b8c88a', g: '#7fa25a', G: '#56743e', t: '#5e4a3a', o: '#9a8068', c: '#e07a1e', C: '#ffb347', x: '#a84a10' },
-};
-
 const SOMBRA = 'rgba(43, 34, 51, 0.35)';
 
 /* ------------------------------------------------------------------ */
@@ -136,46 +51,6 @@ const SOMBRA = 'rgba(43, 34, 51, 0.35)';
 /* ------------------------------------------------------------------ */
 
 const ARTE = {
-  // Arvorezinha que cabe numa célula só (a árvore grande do Tiny16 ocupa 2 x 2)
-  arvorePequena: [
-    '................',
-    '.....kkkkkk.....',
-    '...kkgggggGkk...',
-    '..kgggcgggggGk..',
-    '.kgggcggggGgGGk.',
-    '.kggggggggggGGk.',
-    'kgggggggggGgGGGk',
-    'kGgggggggGGgGGGk',
-    'kGGgggggGGGGGGGk',
-    '.kGGGgGGGGGGGGk.',
-    '..kkGGGGGGGGkk..',
-    '....kkkkkkkk....',
-    '......kwWk......',
-    '.....kcwwWk.....',
-    '....GkkkkkkG....',
-    '................',
-  ],
-
-  // Placa de rota: tábua de madeira num poste, em cima da grama
-  placaRota: [
-    '................',
-    '..kkkkkkkkkkkk..',
-    '..kwwwwwwwwwwk..',
-    '..kwkkwkkkwkwk..',
-    '..kwwwwwwwwwwk..',
-    '..kwkkkwkkwwwk..',
-    '..kWWWWWWWWWWk..',
-    '..kkkkkkkkkkkk..',
-    '.......kWk......',
-    '.......kWk......',
-    '.......kWk......',
-    '.......kWk......',
-    '.......kWk......',
-    '......GkkkG.....',
-    '................',
-    '................',
-  ],
-
   // Ícone "Nova cidade": dado
   dado: [
     '................',
@@ -215,7 +90,6 @@ const DIGITOS_3x5 = {
 
 const Sprites = (() => {
   const cache = new Map();
-  const cacheArvores = new Map();
 
   /** Grade vazia (matriz de letras) para montar sprites por código. */
   function grade(largura, altura) {
@@ -270,18 +144,10 @@ const Sprites = (() => {
     return cv;
   }
 
-  /* ---------------- Tiles do Tiny16 ---------------- */
+  /* ---------------- Tiles do cenário ---------------- */
 
   function tile(nome) {
-    return canvas(`tiny16:${nome}`, TILES_TINY16[nome], PALETA_TINY16);
-  }
-
-  /* ---------------- Tiles urbanos ---------------- */
-
-  /** Cone (cores do pacote) e árvores (com os verdes do mapa) do RPG Urban Pack. */
-  function kenney(nome) {
-    const paleta = nome === 'cone' ? PALETA_KENNEY : { ...PALETA_KENNEY, ...PALETA_ARVORE_CIDADE };
-    return canvas(`kenney:${nome}`, TILES_KENNEY[nome], paleta);
+    return canvas(`tile:${nome}`, TILES_CENARIO[nome], PALETA_CENARIO);
   }
 
   /** Rampa de luminância (0..1) das folhas da sakura: rosa-escuro nas sombras até quase branco. */
@@ -302,7 +168,7 @@ const Sprites = (() => {
   }
 
   /**
-   * Cerejeira em flor: o carvalho de primavera do Seedgrown com as folhas verdes
+   * Cerejeira em flor: o carvalho de primavera do Vegetacao com as folhas verdes
    * trocadas por rosa, mantendo o relevo da luz. Tronco, contorno, sombra e as
    * flores que já existem na arte ficam como estão.
    */
@@ -310,7 +176,7 @@ const Sprites = (() => {
     const variante = Math.floor(Cidade.sorteio(semente, 31) * 10);
     const chave = `${variante}:${tamanho}`;
     if (sakuras.has(chave)) return sakuras.get(chave);
-    const base = Seedgrown.sprite({ tipo: 'oak', estacao: 'spring', estagio: 2, variante, tamanho });
+    const base = Vegetacao.sprite({ tipo: 'oak', estacao: 'spring', estagio: 2, variante, tamanho });
     const cv = document.createElement('canvas');
     cv.width = base.width;
     cv.height = base.height;
@@ -326,131 +192,22 @@ const Sprites = (() => {
     }
     g.putImageData(imagem, 0, 0);
     cv.limitesCopa = base.limitesCopa;
-    cv.seedgrown = base.seedgrown;
+    cv.vegetacao = base.vegetacao;
     sakuras.set(chave, cv);
     return cv;
   }
 
-  /** Um único acabamento: copas adultas Seedgrown na resolução final de cada porte. */
+  /** Um único acabamento: copas adultas Vegetacao na resolução final de cada porte. */
   function arvore(variedade, semente = 0, porte = 32) {
     const tamanho = porte > 48 ? 64 : porte > 32 ? 48 : 32;
     if (variedade === 'sakura') return sakura(semente, tamanho);
     const especie = VARIEDADES_ARVORE[variedade] || VARIEDADES_ARVORE.carvalho;
-    return Seedgrown.sprite({
+    return Vegetacao.sprite({
       ...especie,
       estagio: 2,
       variante: Math.floor(Cidade.sorteio(semente, 31) * 10),
       tamanho,
     });
-  }
-
-  /** Gerador anterior preservado para referência; a cidade usa Seedgrown original. */
-  function arvoreLegada(variedade, semente = 0, porte = 32) {
-    const v = VARIEDADES_ARVORE_LEGADAS[variedade];
-    if (v.palmeira) {
-      const chave = `palmeira32:${variedade}`;
-      if (cache.has(chave)) return cache.get(chave);
-      const g = ampliarGrade(ARTE_PALMEIRAS[variedade]);
-      for (let y = 2; y < 28; y++) for (let x = 2; x < 30; x++) {
-        if (g[y][x] === 'g' && (x + 2 * y) % 7 === 0) g[y][x] = 'h';
-        if (g[y][x] === 'o' && y % 3 === 0) g[y][x] = 't';
-        if (g[y][x] === 'C' && x % 2 === 0 && y % 2 === 0) g[y][x] = 'h';
-      }
-      return canvas(chave, paraTexto(g), PALETAS_PALMEIRA[variedade]);
-    }
-    porte = Math.max(24, Math.min(48, Math.round(porte)));
-    const chave = `arvore:${variedade}:${semente >>> 0}:${porte}`;
-    if (cacheArvores.has(chave)) return cacheArvores.get(chave);
-    const rnd = Cidade.aleatorio(semente >>> 0);
-    const linhas = grade(porte, porte);
-    const pinheiro = v.base === 'arvore';
-    const centro = (porte - 1) / 2;
-    const unidade = porte / 16;
-    const topo = Math.round(unidade * (1 + rnd()));
-    const fundo = porte - 4 * unidade;
-    const cy = (topo + fundo) / 2;
-    const rx = porte * (0.30 + rnd() * 0.09);
-    const ry = (fundo - topo) / 2;
-    const inclinacao = (rnd() - 0.5) * porte * 0.13;
-    const fase = rnd() * Math.PI * 2;
-    const volumes = [{ x: centro, y: cy, rx: rx * 0.77, ry: ry * 0.88 }];
-    // Volumes ligados ao núcleo: contorno irregular, sem folhas soltas ao acaso.
-    for (let i = 0; i < 5; i++) {
-      const angulo = i / 5 * Math.PI * 2 + (rnd() - 0.5) * 0.5;
-      volumes.push({
-        x: centro + Math.cos(angulo) * rx * 0.49 + inclinacao,
-        y: cy + Math.sin(angulo) * ry * 0.46,
-        rx: rx * (0.48 + rnd() * 0.16),
-        ry: ry * (0.48 + rnd() * 0.18),
-      });
-    }
-    const folhagem = grade(porte, porte);
-    let primeira = porte;
-    let ultima = 0;
-    for (let y = 1; y < porte - 3; y++) {
-      for (let x = 1; x < porte - 1; x++) {
-        let luz = -Infinity;
-        if (pinheiro) {
-          // Três saias com larguras próprias quebram a silhueta de triângulo perfeito.
-          for (let nivel = 0; nivel < 3; nivel++) {
-            const inicio = topo + nivel * ry * 0.5;
-            const altura = ry * (1.13 + nivel * 0.10);
-            const t = (y - inicio) / altura;
-            const eixo = centro + inclinacao * (1 - (y - topo) / (fundo - topo));
-            const largura = (1 + rx * (0.56 + nivel * 0.18) * t)
-              * (1 + 0.08 * Math.sin(y * 1.9 + fase));
-            if (t >= 0 && t <= 1 && Math.abs(x - eixo) <= largura) {
-              luz = Math.max(luz, 0.56 - (x - eixo) / (2 * largura) - t * 0.22);
-            }
-          }
-        } else {
-          for (const volume of volumes) {
-            const dx = (x - volume.x) / volume.rx;
-            const dy = (y - volume.y) / volume.ry;
-            const angulo = Math.atan2(dy, dx);
-            const borda = 1 + 0.07 * Math.sin(angulo * 3 + fase)
-              + 0.04 * Math.sin(angulo * 5 - fase);
-            if (dx * dx + dy * dy <= borda * borda) {
-              luz = Math.max(luz, 0.55 - dx * 0.27 - dy * 0.30);
-            }
-          }
-        }
-        if (luz === -Infinity) continue;
-        luz += (rnd() - 0.5) * 0.09;
-        folhagem[y][x] = luz > 0.74 ? 'h' : luz < 0.37 ? 'G' : 'g';
-        primeira = Math.min(primeira, x - 1);
-        ultima = Math.max(ultima, x + 1);
-      }
-    }
-    const tronco = Math.round(centro);
-    for (let y = Math.floor(cy); y < porte - 1; y++) {
-      linhas[y][tronco - 1] = 'o';
-      linhas[y][tronco] = 'O';
-      linhas[y][tronco + 1] = 't';
-    }
-    contornar(folhagem);
-    for (let y = 0; y < porte; y++) {
-      for (let x = 0; x < porte; x++) {
-        if (folhagem[y][x] !== '.') linhas[y][x] = folhagem[y][x];
-      }
-    }
-    const copa = new Set(['h', 'g', 'G']);
-    for (let i = 0; v.enfeite && i < Math.floor(porte / 3); i++) {
-      const x0 = 2 + Math.floor(rnd() * (porte - 5));
-      const y0 = 2 + Math.floor(rnd() * (porte - 6));
-      const forma = v.enfeite === 'fruta'
-        ? [[1, 0, 'F'], [0, 1, 'F'], [1, 1, 'f'], [2, 1, 'f'], [0, 2, 'f'], [1, 2, 'q'], [2, 2, 'q']]
-        : [[2, 0, 'f'], [1, 1, 'f'], [2, 1, 'F'], [3, 1, 'f'], [0, 2, 'f'], [1, 2, 'F'], [2, 2, 'F'], [3, 2, 'f'], [4, 2, 'f'], [1, 3, 'f'], [2, 3, 'f'], [3, 3, 'f'], [2, 4, 'f']];
-      if (!forma.every(([dx, dy]) => copa.has(folhagem[y0 + dy]?.[x0 + dx]))) continue;
-      for (const [dx, dy, letra] of forma) {
-        linhas[y0 + dy][x0 + dx] = letra;
-      }
-    }
-    // Limita a memória ao gerar sucessivas cidades; regenerar mantém a mesma arte.
-    if (cacheArvores.size >= 512) cacheArvores.delete(cacheArvores.keys().next().value);
-    const sprite = canvas(chave, paraTexto(linhas), { ...TRONCO, ...v.copa, ...v.cores }, cacheArvores);
-    sprite.limitesCopa = [primeira, ultima];
-    return sprite;
   }
 
   /**
@@ -465,7 +222,7 @@ const Sprites = (() => {
 
   /** Cores de copa e de folha de palmeira: contam como área verde. */
   function coresVegetacao() {
-    return Seedgrown.coresVegetacao();
+    return Vegetacao.coresVegetacao();
   }
 
   /* ---------------- Arte original ---------------- */
@@ -479,26 +236,26 @@ const Sprites = (() => {
       if (g[y][x] === 'w' && x % 5 === 1 && y % 3 === 0) g[y][x] = 'c';
       if (g[y][x] === 'g' && (x + y * 2) % 11 === 0) g[y][x] = 'G';
     }
-    return canvas(chave, paraTexto(g), PALETA_TINY16);
+    return canvas(chave, paraTexto(g), PALETA_CENARIO);
   }
 
-  /* ---------------- Tiny Cars ---------------- */
+  /* ---------------- Carros ---------------- */
 
   /** Sprite original em quatro vistas, com contorno duplo opcional em cache. */
   function carro(alg, direcao, destaque = false) {
-    const chave = `carro-tiny:${alg}:${direcao}:${destaque}`;
+    const chave = `carro:${alg}:${direcao}:${destaque}`;
     if (cache.has(chave)) return cache.get(chave);
-    const tamanho = CARROS_TINY.tamanho;
+    const tamanho = DADOS_CARROS.tamanho;
     const margem = destaque ? 2 : 0;
     const cv = document.createElement('canvas');
     cv.width = cv.height = tamanho + margem * 2;
     const g = cv.getContext('2d');
     const original = g.createImageData(tamanho, tamanho);
     const dados = original.data;
-    const rle = CARROS_TINY.carros[alg][direcao];
+    const rle = DADOS_CARROS.carros[alg][direcao];
     let pixel = 0;
     for (let i = 0; i < rle.length; i += 2) {
-      const cor = CARROS_TINY.paleta[rle[i + 1]];
+      const cor = DADOS_CARROS.paleta[rle[i + 1]];
       for (let n = 0; n < rle[i]; n++, pixel++) {
         const p = pixel * 4;
         dados[p] = cor >>> 24;
@@ -883,6 +640,14 @@ const Sprites = (() => {
           p(x0 + d + 2, y, 'Y');
         }
       }
+    } else if (nome === 'mover') {
+      // Cruz com setas nas quatro pontas
+      for (let i = 3; i <= 12; i++) { p(7, i, 'y'); p(8, i, 'y'); p(i, 7, 'y'); p(i, 8, 'y'); }
+      for (let d = 0; d < 3; d++) {
+        for (let k = 7 - d; k <= 8 + d; k++) {
+          p(k, d, 'y'); p(k, 15 - d, 'y'); p(d, k, 'y'); p(15 - d, k, 'y');
+        }
+      }
     } else if (nome === 'corrida') {
       const miniCarro = (x0, y0, cor) => {
         for (let y = 0; y < 4; y++) for (let x = 0; x < 9; x++) p(x0 + x, y0 + y, cor);
@@ -938,5 +703,5 @@ const Sprites = (() => {
     pintar(0, 0, cor);
   }
 
-  return { tile, kenney, arvore, linhaChegada, coresVegetacao, VARIEDADES: Object.keys(VARIEDADES_ARVORE), DE_CALCADA: Object.keys(VARIEDADES_ARVORE).filter((v) => !VARIEDADES_ARVORE[v].palmeira), copa, arte, carro, barreira, casa, placaA, bandeiraB, icone, pintarIcones, desenhar, numero, PAREDES };
+  return { tile, arvore, linhaChegada, coresVegetacao, VARIEDADES: Object.keys(VARIEDADES_ARVORE), DE_CALCADA: Object.keys(VARIEDADES_ARVORE).filter((v) => !VARIEDADES_ARVORE[v].palmeira), copa, arte, carro, barreira, casa, placaA, bandeiraB, icone, pintarIcones, desenhar, numero, PAREDES };
 })();

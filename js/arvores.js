@@ -29,7 +29,7 @@ const Arvores = (() => {
   function criar(posicoes) {
     return posicoes.map((a) => {
       const sprite = Sprites.arvore(a.variedade, a.semente, a.porte * 2);
-      const pinheiro = sprite.seedgrown?.tipo === 'pine';
+      const pinheiro = sprite.vegetacao?.tipo === 'pine';
       const flexibilidade = (pinheiro ? 0.75 : 1) * (0.85 + Cidade.sorteio(a.semente, 73) * 0.3);
       return {
         ...a, sprite, flexibilidade,

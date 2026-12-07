@@ -858,7 +858,7 @@ function banco(ret, x, y) {
 /** Arbusto de 12 x 10 px: luz no alto à esquerda e sombra na base. */
 function arbusto(g, x, y) {
   const variante = Math.floor(sorteio(17, x, y) * 10);
-  const sprite = Seedgrown.sprite({ tipo: 'bush', estacao: 'summer', estagio: 2, variante });
+  const sprite = Vegetacao.sprite({ tipo: 'bush', estacao: 'summer', estagio: 2, variante });
   g.drawImage(sprite, x - 3, y - 6, 12, 12);
 }
 
@@ -938,7 +938,7 @@ function variacaoObra(l, c, semente) {
 
 /**
  * Rua interditada. O chão muda conforme a variação: buraco e trincheira de terra
- * (tiles do Tiny16), asfalto novo remendado ou remendo aberto, metade asfalto e
+ * (tiles do cenário), asfalto novo remendado ou remendo aberto, metade asfalto e
  * metade terra. `parte === 'monte'` desenha só o monte de terra de um canto.
  */
 function obra(g, x, y, ruaHorizontal, parte, hash = 0) {
@@ -1147,7 +1147,7 @@ function parque(g, x, y, W, H, rnd) {
       canteiro(ret, fx, fy, cw, ch, rnd);
       obstaculos.push({ x: fx, y: fy, w: cw, h: ch });
     } else {
-      const sprite = Seedgrown.sprite({ tipo: 'rock', estacao: 'summer', estagio: 1, variante: Math.floor(rnd() * 10) });
+      const sprite = Vegetacao.sprite({ tipo: 'rock', estacao: 'summer', estagio: 1, variante: Math.floor(rnd() * 10) });
       g.drawImage(sprite, x + qx, y + qy, 8, 8);
       obstaculos.push({ x: qx, y: qy, w: 8, h: 8 });
     }

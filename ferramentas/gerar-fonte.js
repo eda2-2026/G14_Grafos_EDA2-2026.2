@@ -1,7 +1,7 @@
 /** Gera a folha de sprites animada da fonte das praças (arte original do projeto).
  * Sem dependências. Cada quadro é desenhado pixel a pixel numa grade de caracteres;
  * o resultado vai para js/fonte-dados.js (usado pelo jogo, abre via file://) e para
- * assets/fonte-animada/fonte-agua.png (folha com os quadros lado a lado, para consulta).
+ * assets/cenario/fonte-agua.png (folha com os quadros lado a lado, para consulta).
  * Executar: node ferramentas/gerar-fonte.js [prévia.png] [escala]
  */
 const fs = require('node:fs');
@@ -200,8 +200,8 @@ if (require.main === module) {
   if (previa) {
     fs.writeFileSync(previa, folha(quadros, Number(process.argv[3]) || 8));
   } else {
-    fs.mkdirSync(path.join(raiz, 'assets', 'fonte-animada'), { recursive: true });
-    fs.writeFileSync(path.join(raiz, 'assets', 'fonte-animada', 'fonte-agua.png'), folha(quadros));
+    fs.mkdirSync(path.join(raiz, 'assets', 'cenario'), { recursive: true });
+    fs.writeFileSync(path.join(raiz, 'assets', 'cenario', 'fonte-agua.png'), folha(quadros));
     const dados = {
       largura: LARGURA, altura: ALTURA, ancoraX: ANCORA.x, ancoraY: ANCORA.y, fps: FPS,
       paleta: PALETA, quadros,
