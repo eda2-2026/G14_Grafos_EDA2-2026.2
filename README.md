@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 <h1 align="center">Rota Urbana</h1>
-=======
-<h1 align="center">Corrida de Carrinhos</h1>
->>>>>>> 7710bec1d0619b789131da2a4ea2334c5db662e3
 
 <p align="center">
   Jogo em pixel art para visualizar buscas em grafos pelas ruas de uma cidade<br>
@@ -25,11 +21,7 @@
 
 ## Sobre o projeto
 
-<<<<<<< HEAD
 **Rota Urbana** é um trabalho da disciplina **Estruturas de Dados 2 (2026.2)** da Universidade de Brasília - FCTE.
-=======
-**Corrida de Carrinhos** é um trabalho da disciplina **Estruturas de Dados 2 (2026.2)** da Universidade de Brasília - FCTE.
->>>>>>> 7710bec1d0619b789131da2a4ea2334c5db662e3
 
 A aplicação transforma uma cidade em um grafo e compara duas estratégias de busca para levar um carrinho do ponto A ao ponto B:
 
