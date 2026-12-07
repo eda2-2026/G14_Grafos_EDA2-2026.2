@@ -1,222 +1,645 @@
+/*
+ * Identidade visual compartilhada com "O Gato e o Atum" (projeto de Árvores):
+ * papel creme pontilhado, tinta marrom-escura, moldura grossa, barra verde-musgo,
+ * fonte de pixel nos rótulos e Courier nos textos.
+ *
+ * O jogo fica centralizado, com largura limitada: controles e contadores em
+ * cima, mapa no espaço restante e mensagem legível embaixo.
+ */
+
+@font-face {
+  font-family: Pixel;
+  src: url('../assets/fontes/PressStart2P-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
 :root {
-  --fundo: #f4f1ea;
-  --painel: #ffffff;
-  --texto: #2b2d42;
-  --texto-suave: #6c6f85;
-  --borda: #ddd8cc;
-  --destaque: #e63946;
-  --destaque-escuro: #c1121f;
+  --tinta: #423b2b;
+  --papel: #eee5cb;
+  --creme: #fff5d7;
+  --creme-escuro: #e2d6af;
+  --sombra: #b3a881;
+  --musgo: #4e6541;
+  --musgo-escuro: #354c30;
+  --musgo-claro: #d9dfb6;
+  --oliva: #536437;
+  --texto-suave: #655e46;
+  --amarelo: #f3c65e;
+  --amarelo-claro: #ffda7b;
+  --botao: #e2ddbc;
+  --botao-claro: #f0e9cb;
+  --altura-controle: 2rem;
+
+  color: var(--tinta);
+  background: var(--papel);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: clamp(16px, 0.95vw, 36px);
+  font-synthesis: none;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  background: var(--fundo);
-  color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  background-image: radial-gradient(#bdb38a55 0.7px, transparent 0.7px);
+  background-size: 6px 6px;
   line-height: 1.5;
 }
 
-header,
-main {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 0 16px;
+/* ---------------- Tela inteira ---------------- */
+
+.tela {
+  width: 100%;
+  max-width: 84rem;
+  height: 100dvh;
+  margin-inline: auto;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
 }
 
-header {
-  padding-top: 24px;
+.jogo {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  border: 0.2rem solid var(--tinta);
+  background: var(--creme);
+  box-shadow: 4px 4px 0 var(--sombra);
+}
+
+/* ---------------- Barra de controles ---------------- */
+
+.barra-jogo {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--musgo);
+  color: #f5efca;
+  border-bottom: 0.2rem solid var(--tinta);
+}
+
+.identidade-jogo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+}
+
+#retrato {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  background: #dfd3ad;
+  border: 2px solid #b6ad83;
 }
 
 h1 {
-  margin: 0 0 4px;
+  margin: 0 0 0.25rem;
+  font-family: Pixel, monospace;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -1px;
+  color: #fff5d7;
 }
 
-header p {
-  margin: 0 0 16px;
-  color: var(--texto-suave);
-}
-
-.ferramentas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  align-items: center;
-  margin-bottom: 12px;
+#rotulo-modo {
+  display: block;
+  font-family: Pixel, monospace;
+  font-size: 0.5rem;
+  color: #f1d68d;
+  white-space: nowrap;
 }
 
 .grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.grupo legend {
+  float: left;
+  padding: 0;
+  margin: 0.65rem 0.5rem 0 0;
+  font-family: Pixel, monospace;
+  font-size: 0.5rem;
+  line-height: 1.2;
+  color: #f5efca;
+}
+
+.opcoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
+  gap: 0.4rem;
 }
 
-.rotulo {
-  font-weight: 600;
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  grid-column: 2 / -1;
+  justify-self: end;
 }
 
-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
+.grupo-vista {
+  grid-column: 1;
 }
 
+/* ---------------- Botões ---------------- */
+
+input,
 button {
   font: inherit;
-  padding: 6px 12px;
-  border: 1px solid var(--borda);
-  border-radius: 8px;
-  background: var(--painel);
-  color: var(--texto);
+  border-radius: 0;
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--altura-controle);
+  padding: 0.25rem 0.5rem;
+  border: 0.125rem solid var(--tinta);
+  border-radius: 0;
+  background: var(--botao);
+  color: #4a4430;
+  box-shadow: inset 0 -3px 0 #0002;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.botao:hover {
+  background: var(--botao-claro);
+}
+
+button.botao:active {
+  box-shadow: none;
+  transform: translate(3px, 3px);
+}
+
+.botao-principal {
+  background: var(--amarelo);
+  color: #4e4028;
+}
+
+.botao-principal:hover {
+  background: var(--amarelo-claro);
+}
+
+.icone {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+/* ---------------- Opções de rádio e caixa ---------------- */
+
+.opcao {
+  position: relative;
+  display: inline-flex;
+}
+
+/* O rádio/caixa nativo fica invisível, mas continua acessível pelo teclado e leitor de tela */
+.opcao input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-button:hover {
-  border-color: var(--texto-suave);
+.opcao .botao {
+  pointer-events: none;
+  padding: 0.25rem 0.5rem;
+  background: var(--creme);
+  font-size: 0.875rem;
 }
 
-button.principal {
-  background: var(--destaque);
-  border-color: var(--destaque);
-  color: #fff;
-  font-weight: 600;
+.opcao:hover .botao {
+  background: #fffbea;
 }
 
-button.principal:hover {
-  background: var(--destaque-escuro);
+/* Selecionado: amarelo, afundado e com marcador */
+.opcao input:checked + .botao {
+  background: var(--amarelo);
+  box-shadow: inset 3px 3px 0 #0003;
+  transform: translate(2px, 2px);
 }
 
-canvas {
+.opcao input:checked + .botao::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  background: var(--tinta);
+}
+
+.opcao input:focus-visible + .botao {
+  outline: 3px solid #f1d68d;
+  outline-offset: 2px;
+}
+
+.velocidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--altura-controle);
+  padding: 0.25rem 0.5rem;
+  border: 0.125rem solid var(--tinta);
+  background: var(--creme);
+  color: #4a4430;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Controle deslizante quadrado */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 5rem;
+  height: 1.25rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  background: var(--creme-escuro);
+  border: 2px solid var(--tinta);
+}
+
+input[type='range']::-moz-range-track {
+  height: 0.25rem;
+  background: var(--creme-escuro);
+  border: 2px solid var(--tinta);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.875rem;
+  height: 1.5rem;
+  margin-top: -0.625rem;
+  background: var(--amarelo);
+  border: 3px solid var(--tinta);
+  border-radius: 0;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 0.625rem;
+  height: 1.25rem;
+  background: var(--amarelo);
+  border: 3px solid var(--tinta);
+  border-radius: 0;
+}
+
+input[type='range']:focus-visible {
+  outline: 3px solid #3e7c70;
+  outline-offset: 3px;
+}
+
+/* ---------------- Operações das buscas ---------------- */
+
+[hidden] { display: none !important; }
+
+.painel-busca {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 0.15rem solid var(--tinta);
+  font-size: 0.75rem;
+}
+
+.conceito-grafo { margin-bottom: 0.3rem; }
+.buscas { display: flex; gap: 0.75rem; }
+.busca { flex: 1; min-width: 0; padding-left: 0.5rem; border-left: 4px solid #b18525; }
+.busca-dfs { border-color: #397b9b; }
+.busca p { margin: 0.2rem 0; }
+.busca small { display: block; font-size: 0.7rem; }
+.estrutura { overflow-wrap: anywhere; font-weight: 700; }
+.controles-busca { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.controles-busca span { flex: 1; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------------- Contadores ---------------- */
+
+.contadores {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  background: var(--musgo-claro);
+  border-bottom: 0.2rem solid var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.contador {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-right: 2px dashed #b8c08f;
+}
+
+.contador dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tinta);
+}
+
+.contador dt .icone {
+  width: 1rem;
+  height: 1rem;
+}
+
+.contador dd {
+  margin: 0;
+  min-width: 2ch;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.contador-bfs dd { color: #8a5a10; }
+.contador-dfs dd { color: #1f4560; }
+
+/* ---------------- Mapa ---------------- */
+
+/* O mapa ocupa todo o espaço que sobra; o canvas é ampliado para caber (jogo.js) */
+.area-mapa {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #3b4436;
+}
+
+/* Sem borda nem padding no canvas: o clique é convertido em célula pelo tamanho dele na tela */
+#tela {
   display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  image-rendering: pixelated;
   touch-action: none; /* deixa arrastar no celular sem rolar a página */
   cursor: crosshair;
 }
 
+/* ---------------- Caixa de mensagem ---------------- */
+
+.mensagem {
+  flex-shrink: 0;
+  padding: 0.75rem;
+  border-top: 0.2rem solid var(--tinta);
+}
+
+.dialogo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0.75rem 2.25rem 0.75rem 0.75rem;
+  background: #fffdf3;
+  border: 0.15rem solid var(--tinta);
+  box-shadow: inset 0 0 0 2px var(--creme-escuro);
+}
+
+.falante {
+  flex-shrink: 0;
+  padding: 0.5rem 0.65rem;
+  background: var(--musgo);
+  color: #f5efca;
+  border: 2px solid var(--tinta);
+  font-family: Pixel, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.indicador {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  background: #79964c;
+  box-shadow: 2px 2px 0 #c5cba1;
+}
+
+.jogo[data-fase='explorando'] .indicador { background: #7c8fd0; }
+.jogo[data-fase='dirigindo'] .indicador { background: #d9a13d; }
+.jogo[data-fase='chegou'] .indicador { background: #479267; }
+.jogo[data-fase='sem-caminho'] .indicador { background: #c0504d; }
+
 .status {
-  min-height: 1.5em;
-  margin: 12px 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.paineis {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 8px;
-  margin-bottom: 24px;
-}
-
-.estatisticas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
   margin: 0;
-}
-
-.comparacao {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  background: var(--painel);
-  border: 1px solid var(--borda);
-  border-radius: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.comparacao th,
-.comparacao td {
-  padding: 6px 12px;
-  text-align: left;
-}
-
-.comparacao thead th {
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--texto-suave);
-}
-
-.comparacao td {
-  font-size: 1.15rem;
+  min-width: 0;
+  font-size: 1.125rem;
   font-weight: 700;
+  line-height: 1.5;
 }
 
-.comparacao tbody th {
-  white-space: nowrap;
+/* Setinha piscando no canto, como nas caixas de texto dos RPGs portáteis */
+.seta-dialogo {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--tinta);
+  animation: piscar 1s steps(2, jump-none) infinite;
 }
 
-.bolinha {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 50%;
-  vertical-align: -0.05em;
+@keyframes piscar {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
-.bolinha.bfs {
-  background: #e63946;
+:focus-visible {
+  outline: 3px solid #3e7c70;
+  outline-offset: 4px;
 }
 
-.bolinha.dfs {
-  background: #3a86ff;
-}
+/* ---------------- Telas estreitas ---------------- */
 
-.estatisticas div {
-  background: var(--painel);
-  border: 1px solid var(--borda);
-  border-radius: 8px;
-  padding: 8px 12px;
-}
-
-.estatisticas dt {
-  font-size: 0.85rem;
-  color: var(--texto-suave);
-}
-
-.estatisticas dd {
-  margin: 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.explicacao {
-  margin-bottom: 40px;
-}
-
-.explicacao h2 {
-  font-size: 1.15rem;
-  margin: 20px 0 8px;
-}
-
-kbd {
-  border: 1px solid var(--borda);
-  border-radius: 4px;
-  padding: 0 4px;
-  background: var(--painel);
-  font-size: 0.9em;
-}
-
-/* Telas estreitas (celular): painéis empilhados e tabela mais compacta */
-@media (max-width: 640px) {
-  .paineis {
-    grid-template-columns: minmax(0, 1fr);
+/* Em telas baixas, a página rola para preservar a leitura dos controles. */
+@media (max-height: 600px) {
+  body {
+    overflow: auto;
   }
 
-  .comparacao th,
-  .comparacao td {
-    padding: 6px 8px;
+  .tela {
+    height: auto;
+    min-height: 100dvh;
   }
 
-  .comparacao tbody th {
+  .area-mapa {
+    height: max(18rem, 55dvh);
+    min-height: 18rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .barra-jogo {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .acoes {
+    margin-left: auto;
+  }
+
+  .contadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* No celular a página rola: controles em cima, mapa com altura mínima */
+@media (max-width: 720px) {
+  body {
+    overflow: auto;
+  }
+
+  .tela {
+    height: auto;
+    min-height: 100dvh;
+    padding: 0.5rem;
+  }
+
+  .jogo {
+    grid-template-rows: auto auto auto auto auto;
+    align-content: start;
+  }
+
+  .barra-jogo {
+    padding: 0.75rem;
+  }
+
+  .identidade-jogo {
+    width: 100%;
+  }
+
+  .grupo {
+    width: 100%;
+  }
+
+  .grupo legend {
+    float: none;
+    margin: 0 0 0.5rem;
+    font-size: 0.625rem;
+  }
+
+  .opcoes,
+  .acoes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .opcao .botao,
+  .velocidade,
+  .acoes .botao {
+    width: 100%;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .acoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .opcao .botao {
+    position: relative;
+    flex-direction: column;
+    min-height: 4rem;
+  }
+
+  .opcao input:checked + .botao::after {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    margin: 0;
+  }
+
+  .velocidade {
+    grid-column: span 2;
+  }
+
+  .acoes .botao {
+    flex-direction: column;
+    gap: 0.4rem;
+    min-height: 4.5rem;
     white-space: normal;
+  }
+
+  input[type='range'] {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .contadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contador {
+    flex-wrap: wrap;
+    padding: 0.5rem;
+  }
+
+  .area-mapa {
+    flex: none;
+    height: 70vw;
+  }
+
+  .status {
+    font-size: 1rem;
+  }
+
+  .dialogo {
+    flex-wrap: wrap;
+  }
+
+  .buscas { flex-direction: column; }
+  .controles-busca { flex-wrap: wrap; }
+  .controles-busca span { flex-basis: 100%; }
+
+  .status {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seta-dialogo {
+    animation: none;
   }
 }

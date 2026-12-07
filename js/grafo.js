@@ -59,16 +59,19 @@ class Grafo {
  * @returns {{
  *   caminho: number[],            // vértices de origem até destino ([] se não houver caminho)
  *   ordemVisita: number[],        // ordem em que os vértices saíram da fila (usado na animação)
- *   distancia: Map<number,number> // distância (em arestas) de cada vértice descoberto até a origem
+ *   distancia: Map<number,number>, // distância em arestas até a origem
+ *   pai: Map<number,number|null>, // árvore de descoberta
+ *   eventos: object[]             // operações reais da fila/pilha, sem copiar seu conteúdo
  * }}
  */
 function bfs(grafo, origem, destino) {
   const distancia = new Map();
   const pai = new Map();
   const ordemVisita = [];
+  const eventos = [];
 
   if (!grafo.temVertice(origem) || !grafo.temVertice(destino)) {
-    return { caminho: [], ordemVisita, distancia };
+    return { caminho: [], ordemVisita, distancia, pai, eventos };
   }
 
   // Fila implementada com array + índice da frente,
@@ -77,10 +80,12 @@ function bfs(grafo, origem, destino) {
   let frente = 0;
   distancia.set(origem, 0);
   pai.set(origem, null);
+  eventos.push({ tipo: 'descobrir', vertice: origem });
 
   while (frente < fila.length) {
     const u = fila[frente++];
     ordemVisita.push(u);
+    eventos.push({ tipo: 'visitar', vertice: u });
 
     if (u === destino) break; // achou: não precisa explorar o resto
 
@@ -89,11 +94,12 @@ function bfs(grafo, origem, destino) {
         distancia.set(v, distancia.get(u) + 1);
         pai.set(v, u);
         fila.push(v);
+        eventos.push({ tipo: 'descobrir', vertice: v, de: u });
       }
     }
   }
 
-  return { caminho: reconstruirCaminho(pai, destino), ordemVisita, distancia };
+  return { caminho: reconstruirCaminho(pai, destino), ordemVisita, distancia, pai, eventos };
 }
 
 /**
@@ -119,15 +125,18 @@ function dfs(grafo, origem, destino) {
   const distancia = new Map();
   const pai = new Map();
   const ordemVisita = [];
+  const eventos = [];
 
   if (!grafo.temVertice(origem) || !grafo.temVertice(destino)) {
-    return { caminho: [], ordemVisita, distancia };
+    return { caminho: [], ordemVisita, distancia, pai, eventos };
   }
 
   // Retorna true quando acha o destino, para todas as chamadas pararem.
   function dfsVisit(u) {
     visitado.add(u);
+    eventos.push({ tipo: 'descobrir', vertice: u, de: pai.get(u) });
     ordemVisita.push(u);
+    eventos.push({ tipo: 'visitar', vertice: u });
     if (u === destino) return true;
 
     for (const v of grafo.vizinhos(u)) {
@@ -135,6 +144,7 @@ function dfs(grafo, origem, destino) {
         pai.set(v, u); // aresta u-v entra na árvore da DFS
         distancia.set(v, distancia.get(u) + 1);
         if (dfsVisit(v)) return true;
+        eventos.push({ tipo: 'voltar', vertice: u, de: v });
       }
     }
     return false; // beco sem saída: volta para quem chamou (backtracking)
@@ -142,9 +152,9 @@ function dfs(grafo, origem, destino) {
 
   distancia.set(origem, 0);
   pai.set(origem, null);
-  dfsVisit(origem);
+  if (!dfsVisit(origem)) eventos.push({ tipo: 'encerrar', vertice: origem });
 
-  return { caminho: reconstruirCaminho(pai, destino), ordemVisita, distancia };
+  return { caminho: reconstruirCaminho(pai, destino), ordemVisita, distancia, pai, eventos };
 }
 
 /** Segue os "pais" do destino até a origem e inverte, montando o caminho. */
