@@ -1,4 +1,4 @@
-<h1 align="center">Carrinho BFS</h1>
+<h1 align="center">Corrida de Carrinhos</h1>
 
 <p align="center">
   Jogo em pixel art para visualizar buscas em grafos pelas ruas de uma cidade<br>
@@ -21,7 +21,7 @@
 
 ## Sobre o projeto
 
-**Carrinho BFS** é um trabalho da disciplina **Estruturas de Dados 2 (2026.2)** da Universidade de Brasília - FCTE.
+**Corrida de Carrinhos** é um trabalho da disciplina **Estruturas de Dados 2 (2026.2)** da Universidade de Brasília - FCTE.
 
 A aplicação transforma uma cidade em um grafo e compara duas estratégias de busca para levar um carrinho do ponto A ao ponto B:
 
