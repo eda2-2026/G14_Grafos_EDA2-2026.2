@@ -14,7 +14,7 @@ const MichaelsTrees = (() => {
 
   function sprite({ tipo = 'tree1', estacao = 'summer', variante = 0 } = {}) {
     const imagem = imagens.get(`${tipo}:${estacao}`);
-    if (!imagem) throw new Error('Folha de árvores MichaelsGameLab indisponível.');
+    if (!imagem) throw new Error('Folha de árvores indisponível.');
     const colunas = imagem.largura / 32;
     const quantidade = colunas * (imagem.altura / 32);
     variante = Math.abs(Math.floor(variante)) % quantidade;

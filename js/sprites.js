@@ -1,8 +1,8 @@
 /**
  * sprites.js
  *
- * Arte da cidade em 32 x 32 px. Árvores originais dos pacotes Seedgrown e
- * MichaelsGameLab; carros originais. Ícones e cenário também usam
+ * Arte da cidade em 32 x 32 px. Árvores originais dos pacotes Seedgrown; carros originais.
+ * Ícones e cenário também usam
  * detalhes na resolução final. Os tiles Tiny16 permanecem como fontes legadas.
  *
  * Cada sprite é uma lista de textos: cada letra é um pixel e a paleta diz a
@@ -36,7 +36,7 @@ const TELHADOS = {
   roxo: { u: '#a593a5', U: '#8b5580', h: '#cdbfcd' },
 };
 
-// Verdes do mapa aplicados às árvores da Kenney: contorno, brilho, copa, sombra da copa
+// Verdes do mapa aplicados às árvores urbanas: contorno, brilho, copa, sombra da copa
 // e tronco. O verde-água original saturado demais competiria com a rota e os carrinhos.
 const PALETA_ARVORE_CIDADE = {
   k: '#222b20', h: '#8ba075', g: '#637452', G: '#4a5837',
